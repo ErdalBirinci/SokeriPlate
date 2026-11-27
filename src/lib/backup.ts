@@ -1,19 +1,18 @@
 import { encryptBackupText } from './crypto';
 import { dayKey } from './format';
+import { normalizeLegacyCategory, normalizeLegacyContext } from './migrate';
 import type {
   BackupPayload,
   BolusKind,
   Entry,
   GlucoseUnit,
   Meal,
-  MealCategory,
   MealContext,
   Settings,
   TrafficLight,
 } from './types';
 import { DEFAULT_SETTINGS } from './types';
 
-const CATEGORIES: MealCategory[] = ['breakfast', 'main', 'snack', 'dessert', 'drink', 'other'];
 const BOLUS_KINDS: BolusKind[] = ['standard', 'extended', 'dual'];
 
 export function buildBackupText(meals: Meal[], entries: Entry[], settings: Settings): string {
@@ -73,12 +72,18 @@ function asTraffic(value: unknown): TrafficLight | null {
   return value === 'green' || value === 'yellow' || value === 'red' ? value : null;
 }
 
-function asCategory(value: unknown): MealCategory {
-  return CATEGORIES.includes(value as MealCategory) ? (value as MealCategory) : 'other';
-}
-
 function asBolusKind(value: unknown): BolusKind {
   return BOLUS_KINDS.includes(value as BolusKind) ? (value as BolusKind) : 'standard';
+}
+
+function asContexts(value: unknown): MealContext[] {
+  if (!Array.isArray(value)) return [];
+  const contexts: MealContext[] = [];
+  for (const item of value) {
+    const context = normalizeLegacyContext(item);
+    if (context && !contexts.includes(context)) contexts.push(context);
+  }
+  return contexts;
 }
 
 function asUnit(value: unknown): GlucoseUnit {
@@ -101,7 +106,7 @@ function sanitizeMeal(raw: unknown, index: number): Meal | null {
     id: asString(data.id) || `imported-meal-${index}`,
     name,
     emoji: asString(data.emoji, '🍽') || '🍽',
-    category: asCategory(data.category),
+    category: normalizeLegacyCategory(data.category),
     portionLabel: asString(data.portionLabel, '1 serving'),
     carbsG: Math.max(0, asNumber(data.carbsG)),
     proteinG: Math.max(0, asNumber(data.proteinG)),
@@ -142,11 +147,7 @@ function sanitizeEntry(raw: unknown, index: number): Entry | null {
     notes: asString(data.notes),
     createdAt: asIso(data.createdAt, eatenAt),
     preBolusMin: asNullableNumber(data.preBolusMin),
-    context: Array.isArray(data.context)
-      ? (data.context.filter((value): value is MealContext =>
-          ['home', 'out', 'office', 'active', 'stress', 'sleep'].includes(String(value)),
-        ) as MealContext[])
-      : [],
+    context: asContexts(data.context),
   };
 }
 
@@ -161,6 +162,7 @@ function sanitizeSettings(raw: unknown): Settings {
     targetLow: Math.min(low, high - 10),
     targetHigh: Math.max(high, low + 10),
     onboarded: Boolean(data.onboarded),
+    schemaVersion: Math.max(1, Math.floor(asNumber(data.schemaVersion, 1))),
   };
 }
 

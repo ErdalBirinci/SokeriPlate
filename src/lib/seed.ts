@@ -243,11 +243,8 @@ function buildEntry(
  * Deterministic sample data so the memory, delayed-rise warnings and
  * analytics can be explored immediately. Fixed ids keep it idempotent.
  */
-export function buildDemoData(): { meals: Meal[]; entries: Entry[] } {
-  const now = new Date();
-  const stamp = now.toISOString();
-
-  const meals: Meal[] = DEMO_MEALS.map((meal) => ({
+export function buildDemoMeals(stamp = new Date().toISOString()): Meal[] {
+  return DEMO_MEALS.map((meal) => ({
     id: `demo-meal-${meal.key}`,
     name: meal.name,
     emoji: meal.emoji,
@@ -261,6 +258,12 @@ export function buildDemoData(): { meals: Meal[]; entries: Entry[] } {
     createdAt: stamp,
     updatedAt: stamp,
   }));
+}
+
+export function buildDemoData(): { meals: Meal[]; entries: Entry[] } {
+  const now = new Date();
+  const stamp = now.toISOString();
+  const meals = buildDemoMeals(stamp);
 
   const entries: Entry[] = [];
 

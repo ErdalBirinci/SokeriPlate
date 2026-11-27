@@ -21,6 +21,7 @@ import {
   type StorageInfo,
 } from '../lib/db';
 import { uid } from '../lib/format';
+import { migrateLegacyData } from '../lib/migrate';
 import { buildDemoData } from '../lib/seed';
 import type { BackupPayload, Entry, EntryInput, ImportMode, Meal, MealInput, Settings } from '../lib/types';
 import { DEFAULT_SETTINGS } from '../lib/types';
@@ -84,11 +85,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         getOne<SettingsRecord>('settings', 'app'),
         withStorage ? storageState() : Promise.resolve(null),
       ]);
-      setMeals([...storedMeals].sort(byName));
-      setEntries([...storedEntries].sort(byDate));
       const nextSettings: Settings = { ...DEFAULT_SETTINGS, ...(record?.value ?? {}) };
-      settingsRef.current = nextSettings;
-      setSettings(nextSettings);
+      const migrated = migrateLegacyData(storedMeals, storedEntries, nextSettings);
+      if (migrated.changed) {
+        await replaceBackupData(migrated.meals, migrated.entries, migrated.settings);
+      }
+      setMeals([...migrated.meals].sort(byName));
+      setEntries([...migrated.entries].sort(byDate));
+      settingsRef.current = migrated.settings;
+      setSettings(migrated.settings);
       if (info) setStorage(info);
     },
     [],

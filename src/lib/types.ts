@@ -61,6 +61,8 @@ export interface Settings {
   targetLow: number;
   targetHigh: number;
   onboarded: boolean;
+  /** Local storage format; old records are upgraded once on load. */
+  schemaVersion?: number;
 }
 
 export type MealInput = Omit<Meal, 'id' | 'createdAt' | 'updatedAt'>;
@@ -82,7 +84,10 @@ export const DEFAULT_SETTINGS: Settings = {
   targetLow: 70,
   targetHigh: 180,
   onboarded: false,
+  schemaVersion: 1,
 };
+
+export const CURRENT_SCHEMA_VERSION = 2;
 
 export const CATEGORY_LABEL: Record<MealCategory, string> = {
   breakfast: 'Breakfast',
