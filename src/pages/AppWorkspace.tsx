@@ -5,6 +5,7 @@ import { InsightsView } from '../components/app/InsightsView';
 import { MealDetailModal } from '../components/app/MealDetailModal';
 import { MealFormModal } from '../components/app/MealFormModal';
 import { FourHourGuide } from '../components/app/FourHourGuide';
+import { HistoryView } from '../components/app/HistoryView';
 import { MealLibrary } from '../components/app/MealLibrary';
 import { Onboarding } from '../components/app/Onboarding';
 import { SettingsView } from '../components/app/SettingsView';
@@ -16,10 +17,11 @@ import { navigate, useLocation, useOnline, useSearchParams } from '../lib/router
 import { useApp } from '../state/app';
 import { withBase } from '../lib/paths';
 
-type TabKey = 'log' | 'meals' | 'analytics' | 'settings';
+type TabKey = 'log' | 'history' | 'meals' | 'analytics' | 'settings';
 
 const TABS: Array<{ key: TabKey; label: string; short: string; icon: IconName; path: string }> = [
   { key: 'log', label: 'Journal', short: 'Journal', icon: 'home', path: '/app/' },
+  { key: 'history', label: 'History', short: 'History', icon: 'clock', path: '/app/?tab=history' },
   { key: 'meals', label: 'Meals', short: 'Meals', icon: 'book', path: '/app/?tab=meals' },
   { key: 'analytics', label: 'Analytics', short: 'Analytics', icon: 'chart', path: '/app/?tab=analytics' },
   { key: 'settings', label: 'Settings', short: 'Settings', icon: 'settings', path: '/app/?tab=settings' },
@@ -228,6 +230,7 @@ export function AppWorkspace() {
           {tab === 'meals' && (
             <MealLibrary onOpenMeal={openMeal} onAddMeal={() => openMealForm()} onLog={openLog} />
           )}
+          {tab === 'history' && <HistoryView onOpenEntry={openEntry} onLog={() => openLog()} />}
           {tab === 'analytics' && <InsightsView onOpenMeal={openMeal} onLog={() => openLog()} />}
           {tab === 'settings' && <SettingsView />}
         </main>

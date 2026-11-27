@@ -1,5 +1,14 @@
 import { clamp, dayKey, mean } from './format';
-import type { Entry, Meal, MealCategory, TrafficLight } from './types';
+import {
+  BOLUS_LABEL,
+  CONTEXT_LABEL,
+  type BolusKind,
+  type Entry,
+  type Meal,
+  type MealCategory,
+  type MealContext,
+  type TrafficLight,
+} from './types';
 
 export type RiskLevel = 'low' | 'mid' | 'high';
 export type Confidence = 'none' | 'low' | 'medium' | 'high';
@@ -36,12 +45,24 @@ export interface MealInsight {
   avgCarbs: number | null;
   bolusPer10g: number | null;
   macroScore: number;
+  /** Macro score at the portion the user actually logs most often. */
+  portionScore: number;
   riskScore: number;
   confidence: Confidence;
   personalWeight: number;
   lastEatenAt: string | null;
   typicalPortion: number | null;
+  portionEffect: PortionEffect | null;
   advice: string;
+}
+
+export interface PortionEffect {
+  lowPortion: number;
+  highPortion: number;
+  lowPairs: number;
+  highPairs: number;
+  lowRate: number;
+  highRate: number;
 }
 
 export interface PendingEntry {
@@ -61,6 +82,23 @@ export interface OverallStats {
   activeMeals: number;
   daysTracked: number;
   pendingCount: number;
+}
+
+export interface StrategyStat {
+  key: BolusKind;
+  label: string;
+  logs: number;
+  pairs: number;
+  delayed: number;
+  delayedRate: number;
+}
+
+export interface ContextStat {
+  key: MealContext;
+  label: string;
+  pairs: number;
+  delayed: number;
+  delayedRate: number;
 }
 
 /** Latest known outcome: the 4th hour wins over the 2nd hour. */
@@ -134,15 +172,40 @@ export function mealInsight(meal: Meal, entries: Entry[]): MealInsight {
   const bolusPer10g = avgBolus !== null && avgCarbs ? avgBolus / (avgCarbs / 10) : null;
   const macroScore = macroPizzaScore(meal);
 
+  const portions = logs.map((entry) => entry.portion).filter((value) => value > 0);
+  const typicalPortion = portions.length ? mean(portions) : null;
+  const portionScore = macroPizzaScore({
+    carbsG: meal.carbsG * (typicalPortion ?? 1),
+    proteinG: meal.proteinG * (typicalPortion ?? 1),
+    fatG: meal.fatG * (typicalPortion ?? 1),
+  });
+
   const observed = 100 * (0.6 * delayedRate + 0.4 * (resolved ? (yellow + red) / resolved : 0));
   // Shrink toward the macro prior until the personal sample earns its weight.
   const personalWeight = clamp(trackedPairs / (trackedPairs + 4), 0, 0.8);
-  const riskScore = trackedPairs > 0 ? Math.round(personalWeight * observed + (1 - personalWeight) * macroScore) : macroScore;
+  const riskScore = trackedPairs > 0 ? Math.round(personalWeight * observed + (1 - personalWeight) * portionScore) : macroScore;
   const confidence: Confidence =
     trackedPairs >= 8 ? 'high' : trackedPairs >= 4 ? 'medium' : trackedPairs >= 2 ? 'low' : 'none';
 
   const sortedLogs = [...logs].sort((a, b) => b.eatenAt.localeCompare(a.eatenAt));
-  const portions = logs.map((entry) => entry.portion).filter((value) => value > 0);
+
+  const paired = logs.filter((entry) => entry.cgm2h && entry.cgm4h);
+  const sortedByPortion = [...paired].sort((a, b) => a.portion - b.portion);
+  const midpoint = Math.floor(sortedByPortion.length / 2);
+  const lowPortion = sortedByPortion[midpoint]?.portion ?? 0;
+  const low = sortedByPortion.filter((entry) => entry.portion <= lowPortion);
+  const high = sortedByPortion.filter((entry) => entry.portion > lowPortion);
+  const portionEffect: PortionEffect | null =
+    low.length >= 2 && high.length >= 2 && lowPortion !== high[0].portion
+      ? {
+          lowPortion,
+          highPortion: high[0].portion,
+          lowPairs: low.length,
+          highPairs: high.length,
+          lowRate: low.filter(hasDelayedRise).length / low.length,
+          highRate: high.filter(hasDelayedRise).length / high.length,
+        }
+      : null;
 
   const base: Omit<MealInsight, 'advice'> = {
     mealId: meal.id,
@@ -162,14 +225,56 @@ export function mealInsight(meal: Meal, entries: Entry[]): MealInsight {
     avgCarbs,
     bolusPer10g,
     macroScore,
+    portionScore,
     riskScore,
     confidence,
     personalWeight,
     lastEatenAt: sortedLogs[0]?.eatenAt ?? null,
-    typicalPortion: portions.length ? mean(portions) : null,
+    typicalPortion,
+    portionEffect,
   };
 
   return { ...base, advice: buildAdvice(base) };
+}
+
+/** Descriptive—not causal—comparison of bolus strategies for a set of logs. */
+export function bolusStrategyStats(entries: Entry[], mealId?: string): StrategyStat[] {
+  const source = mealId ? entries.filter((entry) => entry.mealId === mealId) : entries;
+  return (['standard', 'extended', 'dual'] as BolusKind[])
+    .map((key) => {
+      const logs = source.filter((entry) => entry.bolusKind === key);
+      const pairs = logs.filter((entry) => entry.cgm2h && entry.cgm4h);
+      const delayed = pairs.filter(hasDelayedRise).length;
+      return {
+        key,
+        label: BOLUS_LABEL[key],
+        logs: logs.length,
+        pairs: pairs.length,
+        delayed,
+        delayedRate: pairs.length ? delayed / pairs.length : 0,
+      };
+    })
+    .filter((stat) => stat.pairs > 0);
+}
+
+/** Context clues are shown only with two or more paired labels. */
+export function contextStats(entries: Entry[]): ContextStat[] {
+  return (Object.keys(CONTEXT_LABEL) as MealContext[])
+    .map((key) => {
+      const pairs = entries.filter(
+        (entry) => entry.cgm2h && entry.cgm4h && (entry.context ?? []).includes(key),
+      );
+      const delayed = pairs.filter(hasDelayedRise).length;
+      return {
+        key,
+        label: CONTEXT_LABEL[key],
+        pairs: pairs.length,
+        delayed,
+        delayedRate: pairs.length ? delayed / pairs.length : 0,
+      };
+    })
+    .filter((stat) => stat.pairs >= 2)
+    .sort((a, b) => b.delayedRate - a.delayedRate || b.pairs - a.pairs);
 }
 
 export function buildInsights(meals: Meal[], entries: Entry[]): MealInsight[] {

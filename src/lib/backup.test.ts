@@ -135,3 +135,29 @@ describe('legacy backup format', () => {
     expect(parsed.entries[0]).toMatchObject({ mealId: 'demo-meal-biryani', mealName: 'Chicken Biryani' });
   });
 });
+
+describe('backup safety', () => {
+  it('preserves portion presets through a backup', () => {
+    const withVariants = {
+      ...meal,
+      variants: [
+        { id: 'variant-small', label: 'Small plate', portion: 0.8 },
+        { id: 'variant-large', label: 'Restaurant portion', portion: 1.6 },
+      ],
+    };
+    const parsed = parseBackup(buildBackupText([withVariants], [makeEntry(120, 210)], makeSettings('mgdl')));
+
+    expect(parsed.meals[0].variants).toEqual(withVariants.variants);
+  });
+
+  it('rejects a damaged checksum but still accepts older backups without one', () => {
+    const text = buildBackupText([meal], [makeEntry(120, 210)], makeSettings('mgdl'));
+    const payload = JSON.parse(text) as Record<string, unknown>;
+    payload.integrity = '00000000';
+
+    expect(() => parseBackup(JSON.stringify(payload))).toThrow(/checksum/i);
+
+    delete payload.integrity;
+    expect(parseBackup(JSON.stringify(payload)).meals).toHaveLength(1);
+  });
+});

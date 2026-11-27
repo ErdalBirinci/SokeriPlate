@@ -8,12 +8,28 @@ import type {
   GlucoseUnit,
   Meal,
   MealContext,
+  MealVariant,
   Settings,
   TrafficLight,
 } from './types';
 import { DEFAULT_SETTINGS } from './types';
 
 const BOLUS_KINDS: BolusKind[] = ['standard', 'extended', 'dual'];
+const LAST_BACKUP_KEY = 'sokeriplate-last-backup-at';
+
+/** Small deterministic checksum for accidental corruption, not a security signature. */
+function checksum(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+function integrityOf(settings: unknown, meals: unknown, entries: unknown): string {
+  return checksum(JSON.stringify({ settings, meals, entries }));
+}
 
 export function buildBackupText(meals: Meal[], entries: Entry[], settings: Settings): string {
   const payload: BackupPayload = {
@@ -24,11 +40,41 @@ export function buildBackupText(meals: Meal[], entries: Entry[], settings: Setti
     meals,
     entries,
   };
+  payload.integrity = integrityOf(settings, meals, entries);
   return JSON.stringify(payload, null, 2);
 }
 
 export function downloadBackup(meals: Meal[], entries: Entry[], settings: Settings): void {
   downloadJson(buildBackupText(meals, entries, settings), `sokeriplate-backup-${dayKey(new Date())}.json`);
+  markBackupDownloaded();
+}
+
+type SaveFilePicker = (options?: {
+  suggestedName?: string;
+  types?: Array<{ description: string; accept: Record<string, string[]> }>;
+}) => Promise<{ createWritable: () => Promise<{ write: (data: string) => Promise<void>; close: () => Promise<void> }> }>;
+
+/** Uses a user-chosen folder when the browser supports it; otherwise downloads. */
+export async function saveBackupToFolder(meals: Meal[], entries: Entry[], settings: Settings): Promise<'saved' | 'downloaded' | 'cancelled'> {
+  const picker = (window as Window & { showSaveFilePicker?: SaveFilePicker }).showSaveFilePicker;
+  if (!picker) {
+    downloadBackup(meals, entries, settings);
+    return 'downloaded';
+  }
+  try {
+    const handle = await picker({
+      suggestedName: `sokeriplate-backup-${dayKey(new Date())}.json`,
+      types: [{ description: 'SokeriPlate backup', accept: { 'application/json': ['.json'] } }],
+    });
+    const writable = await handle.createWritable();
+    await writable.write(buildBackupText(meals, entries, settings));
+    await writable.close();
+    markBackupDownloaded();
+    return 'saved';
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') return 'cancelled';
+    throw err;
+  }
 }
 
 function downloadJson(text: string, filename: string): void {
@@ -51,6 +97,32 @@ export async function downloadEncryptedBackup(
 ): Promise<void> {
   const encrypted = await encryptBackupText(buildBackupText(meals, entries, settings), password);
   downloadJson(encrypted, `sokeriplate-encrypted-backup-${dayKey(new Date())}.json`);
+  markBackupDownloaded();
+}
+
+export function markBackupDownloaded(at = new Date()): void {
+  try {
+    window.localStorage.setItem(LAST_BACKUP_KEY, at.toISOString());
+  } catch {
+    /* Private mode: the backup still downloaded, we just cannot remember it. */
+  }
+}
+
+export function getLastBackupAt(): string | null {
+  try {
+    const value = window.localStorage.getItem(LAST_BACKUP_KEY);
+    if (!value) return null;
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  } catch {
+    return null;
+  }
+}
+
+export function lastBackupAgeDays(now = Date.now()): number | null {
+  const value = getLastBackupAt();
+  if (!value) return null;
+  return Math.floor((now - new Date(value).getTime()) / 86_400_000);
 }
 
 function asString(value: unknown, fallback = ''): string {
@@ -86,6 +158,23 @@ function asContexts(value: unknown): MealContext[] {
   return contexts;
 }
 
+function asVariants(value: unknown): MealVariant[] {
+  if (!Array.isArray(value)) return [];
+  const variants: MealVariant[] = [];
+  for (const item of value.slice(0, 6)) {
+    if (!item || typeof item !== 'object') continue;
+    const data = item as Record<string, unknown>;
+    const label = asString(data.label).trim().slice(0, 40);
+    if (!label) continue;
+    variants.push({
+      id: asString(data.id) || `variant-${variants.length + 1}`,
+      label,
+      portion: Math.max(0.5, Math.min(5, asNumber(data.portion, 1))),
+    });
+  }
+  return variants;
+}
+
 function asUnit(value: unknown): GlucoseUnit {
   return value === 'mmol' ? 'mmol' : 'mgdl';
 }
@@ -115,6 +204,7 @@ function sanitizeMeal(raw: unknown, index: number): Meal | null {
     notes: asString(data.notes),
     createdAt: asIso(data.createdAt, now),
     updatedAt: asIso(data.updatedAt, now),
+    variants: asVariants(data.variants),
   };
 }
 
@@ -187,6 +277,12 @@ export function parseBackup(text: string): BackupPayload {
   if (asNumber(data.version, 0) > 1) throw new Error('This backup comes from a newer version.');
   if (!Array.isArray(data.meals) || !Array.isArray(data.entries)) {
     throw new Error('The backup file appears to be incomplete.');
+  }
+  if (
+    typeof data.integrity === 'string' &&
+    data.integrity !== integrityOf(data.settings, data.meals, data.entries)
+  ) {
+    throw new Error('The backup checksum does not match. The file may be damaged.');
   }
 
   const settings = sanitizeSettings(data.settings);

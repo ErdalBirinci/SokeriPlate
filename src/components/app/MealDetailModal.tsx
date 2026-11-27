@@ -7,6 +7,7 @@ import {
   relativeDay,
 } from '../../lib/format';
 import {
+  bolusStrategyStats,
   buildInsights,
   CONFIDENCE_HINT,
   CONFIDENCE_LABEL,
@@ -36,7 +37,7 @@ interface MealDetailModalProps {
 }
 
 export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDetailModalProps) {
-  const { meals, entries, deleteMeal } = useApp();
+  const { meals, entries, deleteMeal, undoDelete } = useApp();
   const { confirm, dialog } = useConfirm();
   const meal = mealId ? meals.find((item) => item.id === mealId) : undefined;
 
@@ -73,6 +74,11 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
       });
   }, [entries, meal]);
 
+  const strategies = useMemo(
+    () => (meal ? bolusStrategyStats(entries, meal.id) : []),
+    [entries, meal],
+  );
+
   if (!meal || !insight) return null;
 
   const totalResolved = insight.resolved || 1;
@@ -86,7 +92,10 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
     if (!ok) return;
     try {
       await deleteMeal(meal.id);
-      toast('Meal deleted; past logs were kept.');
+      toast('Meal deleted; past logs were kept.', 'ok', {
+        label: 'Undo',
+        onClick: () => void undoDelete(),
+      });
       onClose();
     } catch (err) {
       toast(err instanceof Error ? err.message : 'The meal could not be deleted.', 'error');
@@ -158,6 +167,53 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
           </div>
         </div>
 
+        <div className="panel inset-panel">
+          <div className="panel-head">
+            <h2>Portion memory</h2>
+            <span className="count">at your usual portion</span>
+          </div>
+          <div className="portion-memory-row">
+            <div>
+              <span>Usual logged portion</span>
+              <b>{insight.typicalPortion ? `${insight.typicalPortion.toFixed(1)}×` : '—'}</b>
+              <small>
+                {insight.typicalPortion
+                  ? `around ${Math.round(meal.carbsG * insight.typicalPortion)} g carbs`
+                  : 'log this meal to learn your portion'}
+              </small>
+            </div>
+            <div>
+              <span>Pizza Effect at that portion</span>
+              <RiskPill
+                score={insight.portionScore}
+                label={`${RISK_LABEL[riskLevel(insight.portionScore)]} · ${insight.portionScore}/100`}
+              />
+              <small>Macro estimate, adjusted to how much you usually eat.</small>
+            </div>
+          </div>
+          {insight.portionEffect && (
+            <div className="portion-effect">
+              <div className="dna-row">
+                <span className="dna-label">≤ {insight.portionEffect.lowPortion.toFixed(1)}× ({insight.portionEffect.lowPairs})</span>
+                <span className="dna-track">
+                  <span style={{ width: `${Math.max(4, insight.portionEffect.lowRate * 100)}%` }} />
+                </span>
+                <span className="dna-value">{Math.round(insight.portionEffect.lowRate * 100)}% delayed</span>
+              </div>
+              <div className="dna-row">
+                <span className="dna-label">&gt; {insight.portionEffect.lowPortion.toFixed(1)}× ({insight.portionEffect.highPairs})</span>
+                <span className="dna-track">
+                  <span style={{ width: `${Math.max(4, insight.portionEffect.highRate * 100)}%` }} />
+                </span>
+                <span className="dna-value">{Math.round(insight.portionEffect.highRate * 100)}% delayed</span>
+              </div>
+              <p className="panel-footnote">
+                Descriptive only: portions and other factors overlap. At least two paired logs are needed on each side.
+              </p>
+            </div>
+          )}
+        </div>
+
         {dna.length > 0 && (
           <div className="panel inset-panel">
             <div className="panel-head">
@@ -179,6 +235,31 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
             </div>
             <p className="panel-footnote">
               Only groups with two or more paired labels are shown. A small sample is a tendency, not a rule.
+            </p>
+          </div>
+        )}
+
+        {strategies.length > 0 && (
+          <div className="panel inset-panel">
+            <div className="panel-head">
+              <h2>Bolus strategy lab</h2>
+              <span className="count">same meal, different strategies</span>
+            </div>
+            <div className="dna-list">
+              {strategies.map((group) => (
+                <div className="dna-row" key={group.key}>
+                  <span className="dna-label">{group.label}</span>
+                  <span className="dna-track">
+                    <span style={{ width: `${Math.max(4, group.delayedRate * 100)}%` }} />
+                  </span>
+                  <span className="dna-value">
+                    {group.delayed}/{group.pairs} delayed
+                  </span>
+                </div>
+              ))}
+            </div>
+            <p className="panel-footnote">
+              Past outcomes only—not a dosing recommendation. Compare strategies only when each has paired labels.
             </p>
           </div>
         )}

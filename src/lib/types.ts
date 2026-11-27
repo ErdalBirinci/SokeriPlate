@@ -17,6 +17,13 @@ export const CONTEXT_LABEL: Record<MealContext, string> = {
 
 export type MealCategory = 'breakfast' | 'main' | 'snack' | 'dessert' | 'drink' | 'other';
 
+export interface MealVariant {
+  id: string;
+  label: string;
+  /** Portion multiplier relative to the meal's macro values. */
+  portion: number;
+}
+
 export interface Meal {
   id: string;
   name: string;
@@ -30,6 +37,8 @@ export interface Meal {
   notes: string;
   createdAt: string;
   updatedAt: string;
+  /** Saved portion presets such as "small plate" or "restaurant portion". */
+  variants?: MealVariant[];
 }
 
 export interface Entry {
@@ -76,6 +85,8 @@ export interface BackupPayload {
   settings: Settings;
   meals: Meal[];
   entries: Entry[];
+  /** Optional integrity checksum; older backups do not have it. */
+  integrity?: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {

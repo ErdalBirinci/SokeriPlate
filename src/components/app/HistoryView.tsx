@@ -1,0 +1,281 @@
+import { useMemo, useState } from 'react';
+import { downloadEntriesCsv } from '../../lib/export';
+import {
+  countLabel,
+  dayKey,
+  formatClock,
+  formatLongDate,
+  relativeDay,
+} from '../../lib/format';
+import { hasDelayedRise, latestStatus } from '../../lib/insights';
+import {
+  BOLUS_LABEL,
+  CONTEXT_LABEL,
+  type Entry,
+  type TrafficLight,
+} from '../../lib/types';
+import { useApp } from '../../state/app';
+import { EmptyState, Icon, TrafficChip } from '../ui';
+
+interface HistoryViewProps {
+  onOpenEntry: (id: string) => void;
+  onLog: () => void;
+}
+
+type RangeKey = 'all' | '7' | '30' | '90';
+type StatusKey = 'all' | 'paired' | 'waiting' | 'delayed' | 'green';
+
+const RANGE_OPTIONS: Array<{ key: RangeKey; label: string }> = [
+  { key: '7', label: '7 days' },
+  { key: '30', label: '30 days' },
+  { key: '90', label: '90 days' },
+  { key: 'all', label: 'All time' },
+];
+
+const STATUS_OPTIONS: Array<{ key: StatusKey; label: string }> = [
+  { key: 'all', label: 'All logs' },
+  { key: 'waiting', label: 'Waiting for labels' },
+  { key: 'paired', label: 'Paired labels' },
+  { key: 'delayed', label: 'Delayed rises' },
+  { key: 'green', label: 'In range' },
+];
+
+function matchesStatus(entry: Entry, status: StatusKey): boolean {
+  if (status === 'all') return true;
+  if (status === 'waiting') return !entry.cgm2h || !entry.cgm4h;
+  if (status === 'paired') return !!entry.cgm2h && !!entry.cgm4h;
+  if (status === 'delayed') return hasDelayedRise(entry);
+  return latestStatus(entry) === 'green';
+}
+
+function rowTone(entry: Entry): TrafficLight | null {
+  return latestStatus(entry);
+}
+
+export function HistoryView({ onOpenEntry, onLog }: HistoryViewProps) {
+  const { entries, meals } = useApp();
+  const [query, setQuery] = useState('');
+  const [range, setRange] = useState<RangeKey>('30');
+  const [status, setStatus] = useState<StatusKey>('all');
+  const [mealId, setMealId] = useState('all');
+  const [oldestFirst, setOldestFirst] = useState(false);
+
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLocaleLowerCase('en-US');
+    const cutoff = range === 'all' ? 0 : Date.now() - Number(range) * 86_400_000;
+    return [...entries]
+      .filter((entry) => {
+        if (cutoff && new Date(entry.eatenAt).getTime() < cutoff) return false;
+        if (mealId !== 'all' && entry.mealId !== mealId) return false;
+        if (!matchesStatus(entry, status)) return false;
+        if (!needle) return true;
+        const context = (entry.context ?? []).map((key) => CONTEXT_LABEL[key]).join(' ');
+        return `${entry.mealName} ${entry.notes} ${context}`.toLocaleLowerCase('en-US').includes(needle);
+      })
+      .sort((a, b) =>
+        oldestFirst ? a.eatenAt.localeCompare(b.eatenAt) : b.eatenAt.localeCompare(a.eatenAt),
+      );
+  }, [entries, query, range, status, mealId, oldestFirst]);
+
+  const groups = useMemo(() => {
+    const map = new Map<string, Entry[]>();
+    for (const entry of filtered) {
+      const key = dayKey(entry.eatenAt);
+      const list = map.get(key);
+      if (list) list.push(entry);
+      else map.set(key, [entry]);
+    }
+    return [...map.entries()];
+  }, [filtered]);
+
+  const activeMeals = meals.filter((meal) => entries.some((entry) => entry.mealId === meal.id));
+  const hasFilters = query || range !== '30' || status !== 'all' || mealId !== 'all' || oldestFirst;
+
+  const reset = () => {
+    setQuery('');
+    setRange('30');
+    setStatus('all');
+    setMealId('all');
+    setOldestFirst(false);
+  };
+
+  return (
+    <div className="history-page">
+      <div className="page-head">
+        <div>
+          <span className="page-eyebrow">Every meal, one place</span>
+          <h1 className="page-title">History</h1>
+          <p className="page-sub">
+            {countLabel(entries.length, 'log')} saved · {countLabel(filtered.length, 'result')} in this view.
+            Open any row to correct a label, portion or note.
+          </p>
+        </div>
+        <div className="page-actions">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => downloadEntriesCsv(filtered)}
+            disabled={!filtered.length}
+          >
+            <Icon name="download" size={15} />
+            Export CSV
+          </button>
+          <button type="button" className="btn btn-primary" onClick={onLog}>
+            <Icon name="plus" size={15} />
+            Log a meal
+          </button>
+        </div>
+      </div>
+
+      <div className="history-toolbar panel">
+        <div className="history-search">
+          <Icon name="search" size={16} />
+          <input
+            className="input"
+            type="search"
+            placeholder="Search meal, note or context…"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            aria-label="Search history"
+          />
+        </div>
+        <select
+          className="input"
+          value={mealId}
+          onChange={(event) => setMealId(event.target.value)}
+          aria-label="Filter by meal"
+        >
+          <option value="all">All meals</option>
+          {activeMeals.map((meal) => (
+            <option key={meal.id} value={meal.id}>
+              {meal.emoji} {meal.name}
+            </option>
+          ))}
+        </select>
+        <select
+          className="input"
+          value={range}
+          onChange={(event) => setRange(event.target.value as RangeKey)}
+          aria-label="Date range"
+        >
+          {RANGE_OPTIONS.map((item) => (
+            <option key={item.key} value={item.key}>
+              {item.label}
+            </option>
+          ))}
+        </select>
+        <select
+          className="input"
+          value={status}
+          onChange={(event) => setStatus(event.target.value as StatusKey)}
+          aria-label="Label status"
+        >
+          {STATUS_OPTIONS.map((item) => (
+            <option key={item.key} value={item.key}>
+              {item.label}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className={`btn btn-quiet btn-sm history-sort${oldestFirst ? ' is-active' : ''}`}
+          onClick={() => setOldestFirst((value) => !value)}
+        >
+          <Icon name="clock" size={14} />
+          {oldestFirst ? 'Oldest first' : 'Newest first'}
+        </button>
+        {hasFilters && (
+          <button type="button" className="mini-link" onClick={reset}>
+            Clear filters
+          </button>
+        )}
+      </div>
+
+      {entries.length === 0 ? (
+        <EmptyState
+          icon="clock"
+          title="No history yet"
+          text="Your first meal log will appear here. Every entry stays on this device."
+          action={
+            <button type="button" className="btn btn-primary btn-sm" onClick={onLog}>
+              <Icon name="plus" size={15} />
+              Log your first meal
+            </button>
+          }
+        />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon="search"
+          title="No logs match"
+          text="Try a wider date range or clear the filters."
+          action={
+            <button type="button" className="btn btn-secondary btn-sm" onClick={reset}>
+              Clear filters
+            </button>
+          }
+        />
+      ) : (
+        <div className="history-groups">
+          {groups.map(([key, rows]) => {
+            const date = new Date(`${key}T12:00:00`);
+            return (
+              <section className="history-group" key={key}>
+                <div className="history-day-head">
+                  <h2>{relativeDay(rows[0].eatenAt)}</h2>
+                  <span>{formatLongDate(date)}</span>
+                  <span className="history-day-count">{countLabel(rows.length, 'log')}</span>
+                </div>
+                <div className="panel history-day-panel">
+                  {rows.map((entry) => {
+                    const tone = rowTone(entry);
+                    return (
+                      <button
+                        type="button"
+                        className="history-entry-row"
+                        key={entry.id}
+                        onClick={() => onOpenEntry(entry.id)}
+                      >
+                        <span className="history-entry-time">
+                          <b>{formatClock(entry.eatenAt)}</b>
+                          <small>{entry.portion}×</small>
+                        </span>
+                        <span className="history-entry-main">
+                          <b>{entry.mealName}</b>
+                          <small>
+                            {entry.carbsG} g carbs · {entry.bolusUnits} U · {BOLUS_LABEL[entry.bolusKind]}
+                            {entry.preBolusMin ? ` · ${entry.preBolusMin} min pre-bolus` : ''}
+                          </small>
+                          {(entry.context?.length || entry.notes) && (
+                            <span className="history-entry-context">
+                              {(entry.context ?? []).map((key) => (
+                                <span key={key}>{CONTEXT_LABEL[key]}</span>
+                              ))}
+                              {entry.notes && <em>{entry.notes}</em>}
+                            </span>
+                          )}
+                        </span>
+                        <span className="history-entry-labels">
+                          <TrafficChip value={entry.cgm2h} />
+                          <TrafficChip value={entry.cgm4h} />
+                          {(!entry.cgm2h || !entry.cgm4h) && (
+                            <span className="history-waiting">Label due</span>
+                          )}
+                        </span>
+                        {tone && <i className={`history-tone history-tone-${tone}`} aria-hidden="true" />}
+                        <Icon name="chevron" size={15} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+          <p className="history-footnote">
+            <Icon name="shield" size={13} /> CSV export includes labels, portions, bolus strategy,
+            pre-bolus timing, context and notes. Nothing leaves this device unless you export it.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

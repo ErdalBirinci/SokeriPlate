@@ -43,6 +43,8 @@ interface AppContextValue {
   saveEntry: (input: EntryInput, id?: string) => Promise<Entry>;
   updateEntry: (id: string, patch: Partial<Entry>) => Promise<void>;
   deleteEntry: (id: string) => Promise<void>;
+  undoDelete: () => Promise<void>;
+  canUndo: boolean;
   updateSettings: (patch: Partial<Settings>) => Promise<void>;
   loadDemo: () => Promise<void>;
   clearData: () => Promise<void>;
@@ -64,6 +66,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [storage, setStorage] = useState<StorageInfo>({ usage: 0, quota: 0, persisted: false });
   const [attempt, setAttempt] = useState(0);
+  const [canUndo, setCanUndo] = useState(false);
+  const lastDeleted = useRef<{ kind: 'meal'; item: Meal } | { kind: 'entry'; item: Entry } | null>(null);
 
   const settingsRef = useRef(settings);
   const mealsRef = useRef(meals);
@@ -159,7 +163,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [refreshStorage]);
 
   const deleteMeal = useCallback(async (id: string) => {
+    const item = mealsRef.current.find((meal) => meal.id === id);
     await remove('meals', id);
+    if (item) {
+      lastDeleted.current = { kind: 'meal', item };
+      setCanUndo(true);
+    }
     setMeals((prev) => prev.filter((meal) => meal.id !== id));
     void refreshStorage();
   }, [refreshStorage]);
@@ -196,8 +205,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [refreshStorage]);
 
   const deleteEntry = useCallback(async (id: string) => {
+    const item = entriesRef.current.find((entry) => entry.id === id);
     await remove('entries', id);
+    if (item) {
+      lastDeleted.current = { kind: 'entry', item };
+      setCanUndo(true);
+    }
     setEntries((prev) => prev.filter((entry) => entry.id !== id));
+    void refreshStorage();
+  }, [refreshStorage]);
+
+  const undoDelete = useCallback(async () => {
+    const deleted = lastDeleted.current;
+    if (!deleted) return;
+    if (deleted.kind === 'meal') {
+      await put('meals', deleted.item);
+      setMeals((prev) => [...prev.filter((meal) => meal.id !== deleted.item.id), deleted.item].sort(byName));
+    } else {
+      await put('entries', deleted.item);
+      setEntries((prev) => [deleted.item, ...prev.filter((entry) => entry.id !== deleted.item.id)].sort(byDate));
+    }
+    lastDeleted.current = null;
+    setCanUndo(false);
     void refreshStorage();
   }, [refreshStorage]);
 
@@ -218,6 +247,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const clearData = useCallback(async () => {
     await clearStore('meals');
     await clearStore('entries');
+    lastDeleted.current = null;
+    setCanUndo(false);
     await refresh();
   }, [refresh]);
 
@@ -230,6 +261,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         await mergeBackupData(payload.meals, payload.entries);
       }
       await refresh();
+      lastDeleted.current = null;
+      setCanUndo(false);
     },
     [refresh],
   );
@@ -253,6 +286,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       saveEntry,
       updateEntry,
       deleteEntry,
+      undoDelete,
+      canUndo,
       updateSettings,
       loadDemo,
       clearData,
@@ -272,6 +307,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       saveEntry,
       updateEntry,
       deleteEntry,
+      undoDelete,
+      canUndo,
       updateSettings,
       loadDemo,
       clearData,

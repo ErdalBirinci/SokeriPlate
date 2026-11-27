@@ -157,6 +157,7 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
               <span className="meal-category">
                 {CATEGORY_LABEL[insight.category] ?? 'Other'}
                 {insight.lastEatenAt ? ` · last ${formatShortDate(insight.lastEatenAt)}` : ''}
+                {insight.typicalPortion ? ` · usual ${insight.typicalPortion.toFixed(1)}×` : ''}
                 {insight.trackedPairs > 0 ? ` · ${CONFIDENCE_LABEL[insight.confidence]}` : ''}
               </span>
               <div className="meal-macros">

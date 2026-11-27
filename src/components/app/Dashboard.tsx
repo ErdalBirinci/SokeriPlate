@@ -26,6 +26,7 @@ import {
   TrafficChip,
   toast,
 } from '../ui';
+import { WeeklyReviewCard } from './WeeklyReviewCard';
 
 interface DashboardProps {
   onLog: (mealId?: string) => void;
@@ -201,6 +202,8 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
           </div>
         )
       )}
+
+      <WeeklyReviewCard onOpenCoach={onOpenCoach} onOpenMeal={onOpenMeal} onLog={() => onLog()} />
 
       <div className="dash-grid">
         <div className="dash-main">

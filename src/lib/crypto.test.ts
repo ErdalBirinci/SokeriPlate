@@ -9,6 +9,7 @@ describe('encrypted backups', () => {
 
     expect(isEncryptedBackupText(encrypted)).toBe(true);
     expect(encrypted).not.toContain('meals');
+    expect(JSON.parse(encrypted).kdf.iterations).toBeGreaterThanOrEqual(310_000);
     await expect(decryptBackupText(encrypted, 'strong-password-123')).resolves.toBe(sample);
   });
 

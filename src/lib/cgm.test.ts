@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseCgmFile, suggestCgmLabels } from './cgm';
+import { inspectCgmFile, parseCgmFile, suggestCgmLabels } from './cgm';
 import type { Entry, Settings } from './types';
 
 const settings: Settings = { name: '', unit: 'mgdl', targetLow: 70, targetHigh: 180, onboarded: true };
@@ -86,5 +86,25 @@ describe('CGM import', () => {
     const suggestions = suggestCgmLabels([{ ...entry, cgm2h: 'yellow' }], readings, settings);
 
     expect(suggestions).toHaveLength(0);
+  });
+
+  it('exposes columns so a generic CSV can be mapped before import', () => {
+    const text = 'When,Reading\n27.11.2026 11:00,7.8\n27.11.2026 13:00,11.6';
+    const inspection = inspectCgmFile(text);
+
+    expect(inspection).toMatchObject({ format: 'csv', hasHeader: true });
+    expect(inspection?.headers).toEqual(['When', 'Reading']);
+
+    const readings = parseCgmFile(text, {
+      format: 'csv',
+      delimiter: ',',
+      timeIndex: 0,
+      valueIndex: 1,
+      mmol: true,
+      hasHeader: true,
+    });
+
+    expect(readings).toHaveLength(2);
+    expect(readings[0].mgdl).toBe(141);
   });
 });

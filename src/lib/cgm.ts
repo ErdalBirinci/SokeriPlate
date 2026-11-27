@@ -14,6 +14,26 @@ export interface CgmSuggestion {
   label: TrafficLight;
 }
 
+export interface CgmParseOptions {
+  format?: 'auto' | 'json' | 'csv';
+  delimiter?: string;
+  timeIndex?: number;
+  valueIndex?: number;
+  mmol?: boolean;
+  hasHeader?: boolean;
+}
+
+export interface CgmFileInspection {
+  format: 'json' | 'csv';
+  delimiter: string;
+  headers: string[];
+  sampleRows: string[][];
+  suggestedTimeIndex: number;
+  suggestedValueIndex: number;
+  suggestedMmol: boolean;
+  hasHeader: boolean;
+}
+
 const MMOL_FACTOR = 18.0182;
 const MATCH_WINDOW_MINUTES = 45;
 
@@ -52,7 +72,7 @@ function normalizeHeader(value: string): string {
     .toLocaleLowerCase('en-US');
 }
 
-function parseJson(text: string): CgmReading[] {
+function parseJson(text: string, mmolOverride?: boolean): CgmReading[] {
   const parsed: unknown = JSON.parse(text);
   const rows = Array.isArray(parsed)
     ? parsed
@@ -73,29 +93,36 @@ function parseJson(text: string): CgmReading[] {
   const anyMmolField = rows.some(
     (row) => row !== null && typeof row === 'object' && 'mmol' in (row as Record<string, unknown>),
   );
-  const mmol = anyMmolField || median(points.map((row) => row.value)) < 35;
+  const mmol = mmolOverride ?? (anyMmolField || median(points.map((row) => row.value)) < 35);
   return points
     .map((row) => ({ at: row.at, mgdl: Math.round(toMgdl(row.value, mmol)) }))
     .filter((row) => row.mgdl >= 20 && row.mgdl <= 600);
 }
 
-function parseCsv(text: string): CgmReading[] {
+function detectDelimiter(line: string): string {
+  const semicolons = line.match(/;/g)?.length ?? 0;
+  const commas = line.match(/,/g)?.length ?? 0;
+  return semicolons > 0 && semicolons >= commas ? ';' : ',';
+}
+
+function splitCsv(text: string, delimiter: string): string[][] {
+  return text
+    .split(/\r?\n/)
+    .filter((line) => line.trim())
+    .map((line) => line.split(delimiter).map((cell) => cell.trim().replace(/^"|"$/g, '')));
+}
+
+function parseCsv(text: string, options: CgmParseOptions = {}): CgmReading[] {
   const lines = text.split(/\r?\n/).filter((line) => line.trim());
   if (!lines.length) return [];
-  const semicolons = lines[0].match(/;/g)?.length ?? 0;
-  const commas = lines[0].match(/,/g)?.length ?? 0;
-  // Prefer semicolons when present: a headerless European export can pair
-  // semicolon-separated columns with a decimal comma (11:00;7,8).
-  const delimiter = semicolons > 0 && semicolons >= commas ? ';' : ',';
-  const rows = lines.map((line) =>
-    line.split(delimiter).map((cell) => cell.trim().replace(/^"|"$/g, '')),
-  );
+  const delimiter = options.delimiter || detectDelimiter(lines[0]);
+  const rows = splitCsv(text, delimiter);
   const header = rows[0].map(normalizeHeader);
-  const timeIndex = header.findIndex((cell) => /date|time|timestamp/.test(cell));
-  const valueIndex = header.findIndex((cell) => /glucose|sgv|value|mmol/.test(cell));
-  const hasHeader = timeIndex >= 0 && valueIndex >= 0;
-  const tIndex = hasHeader ? timeIndex : 0;
-  const vIndex = hasHeader ? valueIndex : 1;
+  const detectedTime = header.findIndex((cell) => /date|time|timestamp/.test(cell));
+  const detectedValue = header.findIndex((cell) => /glucose|sgv|value|mmol/.test(cell));
+  const hasHeader = options.hasHeader ?? (detectedTime >= 0 && detectedValue >= 0);
+  const tIndex = options.timeIndex ?? (hasHeader ? detectedTime : 0);
+  const vIndex = options.valueIndex ?? (hasHeader ? detectedValue : 1);
   const parsed: Array<{ at: number; value: number }> = [];
   for (const row of rows.slice(hasHeader ? 1 : 0)) {
     const at = parseTimestamp(row[tIndex]);
@@ -103,18 +130,80 @@ function parseCsv(text: string): CgmReading[] {
     if (at === null || !Number.isFinite(numeric)) continue;
     parsed.push({ at, value: numeric });
   }
-  const mmol = header.some((cell) => cell.includes('mmol')) || median(parsed.map((row) => row.value)) < 35;
+  const mmol =
+    options.mmol ?? (header.some((cell) => cell.includes('mmol')) || median(parsed.map((row) => row.value)) < 35);
   return parsed
     .map((row) => ({ at: row.at, mgdl: Math.round(toMgdl(row.value, mmol)) }))
     .filter((row) => row.mgdl >= 20 && row.mgdl <= 600);
 }
 
 /** Reads Nightscout JSON or a timestamp/glucose CSV without uploading it anywhere. */
-export function parseCgmFile(text: string): CgmReading[] {
+export function parseCgmFile(text: string, options: CgmParseOptions = {}): CgmReading[] {
   const trimmed = text.replace(/^\uFEFF/, '').trim();
   if (!trimmed) return [];
-  const readings = trimmed.startsWith('{') || trimmed.startsWith('[') ? parseJson(trimmed) : parseCsv(trimmed);
+  const isJson = trimmed.startsWith('{') || trimmed.startsWith('[');
+  const format = options.format && options.format !== 'auto' ? options.format : isJson ? 'json' : 'csv';
+  const readings =
+    format === 'json'
+      ? parseJson(trimmed, options.mmol)
+      : parseCsv(trimmed, options);
   return readings.sort((a, b) => a.at - b.at);
+}
+
+/** Gives the importer a safe preview without changing any record. */
+export function inspectCgmFile(text: string): CgmFileInspection | null {
+  const trimmed = text.replace(/^\uFEFF/, '').trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    let rows: unknown[] = [];
+    try {
+      const parsed: unknown = JSON.parse(trimmed);
+      rows = Array.isArray(parsed)
+        ? parsed
+        : parsed && typeof parsed === 'object' && Array.isArray((parsed as { entries?: unknown }).entries)
+          ? (parsed as { entries: unknown[] }).entries
+          : [];
+    } catch {
+      return null;
+    }
+    const first = rows.find((row): row is Record<string, unknown> => !!row && typeof row === 'object');
+    const headers = first ? Object.keys(first) : [];
+    return {
+      format: 'json',
+      delimiter: '',
+      headers,
+      sampleRows: rows.slice(0, 3).map((row) => (row && typeof row === 'object' ? Object.values(row as Record<string, unknown>).map(String) : [])),
+      suggestedTimeIndex: 0,
+      suggestedValueIndex: 0,
+      suggestedMmol: !!first && 'mmol' in first,
+      hasHeader: true,
+    };
+  }
+  const lines = trimmed.split(/\r?\n/).filter((line) => line.trim());
+  if (!lines.length) return null;
+  const delimiter = detectDelimiter(lines[0]);
+  const rows = splitCsv(trimmed, delimiter);
+  const headers = rows[0].map(normalizeHeader);
+  const detectedTime = headers.findIndex((cell) => /date|time|timestamp/.test(cell));
+  const detectedValue = headers.findIndex((cell) => /glucose|sgv|value|mmol/.test(cell));
+  const firstTimestamp = parseTimestamp(rows[0][detectedTime >= 0 ? detectedTime : 0]);
+  const firstValue = Number.parseFloat((rows[0][detectedValue >= 0 ? detectedValue : 1] ?? '').replace(',', '.'));
+  const looksLikeHeader =
+    rows.length > 1 &&
+    detectedTime < 0 &&
+    detectedValue < 0 &&
+    (firstTimestamp === null || !Number.isFinite(firstValue));
+  const hasHeader = (detectedTime >= 0 && detectedValue >= 0) || looksLikeHeader;
+  return {
+    format: 'csv',
+    delimiter,
+    headers: hasHeader ? rows[0] : rows[0].map((_, index) => `Column ${index + 1}`),
+    sampleRows: rows.slice(0, hasHeader ? 4 : 3),
+    suggestedTimeIndex: hasHeader && detectedTime >= 0 ? detectedTime : 0,
+    suggestedValueIndex: hasHeader && detectedValue >= 0 ? detectedValue : 1,
+    suggestedMmol: headers.some((cell) => cell.includes('mmol')),
+    hasHeader,
+  };
 }
 
 /** The app only distinguishes above-target shades; a low reading is "yellow". */

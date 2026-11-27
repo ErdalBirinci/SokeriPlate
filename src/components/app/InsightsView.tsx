@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { countLabel, formatPercent } from '../../lib/format';
 import {
   BUCKET_LABEL,
+  bolusStrategyStats,
   bucketStats,
   buildInsights,
   filterByDays,
@@ -27,6 +28,7 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
   const stats = useMemo(() => overallStats(entries, days), [entries, days]);
   const insights = useMemo(() => buildInsights(meals, rangeEntries), [meals, rangeEntries]);
   const buckets = useMemo(() => bucketStats(rangeEntries), [rangeEntries]);
+  const strategies = useMemo(() => bolusStrategyStats(rangeEntries), [rangeEntries]);
 
   const ranked = useMemo(
     () =>
@@ -205,6 +207,46 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
           )}
         </section>
       </div>
+
+      <section className="panel strategy-panel">
+        <div className="panel-head">
+          <h2>Bolus strategy lab</h2>
+          <span className="count">paired labels · descriptive only</span>
+        </div>
+        {strategies.length ? (
+          <>
+            <div className="strategy-grid">
+              {strategies.map((strategy) => (
+                <div className="strategy-card" key={strategy.key}>
+                  <div className="strategy-card-head">
+                    <b>{strategy.label}</b>
+                    <span>{countLabel(strategy.pairs, 'pair')}</span>
+                  </div>
+                  <div className="strategy-rate">
+                    {Math.round(strategy.delayedRate * 100)}%
+                    <small>delayed</small>
+                  </div>
+                  <div className="bucket-track">
+                    <span
+                      className={strategy.delayedRate >= 0.5 ? 'warm' : ''}
+                      style={{ width: `${Math.max(3, strategy.delayedRate * 100)}%` }}
+                    />
+                  </div>
+                  <small className="strategy-note">
+                    {strategy.delayed} of {strategy.pairs} paired logs
+                  </small>
+                </div>
+              ))}
+            </div>
+            <p className="panel-note">
+              <Icon name="info" size={14} /> This compares what happened with each strategy in the past.
+              It is not a recommendation to change insulin; discuss changes with your care team.
+            </p>
+          </>
+        ) : (
+          <p className="muted-line">No paired logs with a bolus type yet. Add 2-hour and 4-hour labels to compare strategies.</p>
+        )}
+      </section>
 
       <section className="panel insights-table-panel">
         <div className="panel-head">

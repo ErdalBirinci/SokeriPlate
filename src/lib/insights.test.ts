@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { bucketStats, buildDelayHeatmap, hasDelayedRise, mealInsight } from './insights';
+import {
+  bolusStrategyStats,
+  bucketStats,
+  buildDelayHeatmap,
+  contextStats,
+  hasDelayedRise,
+  mealInsight,
+} from './insights';
 import type { Entry, Meal, TrafficLight } from './types';
 
 const meal: Meal = {
@@ -87,5 +94,44 @@ describe('meal confidence', () => {
 
     expect(insight.confidence).toBe('high');
     expect(insight.personalWeight).toBeCloseTo(2 / 3, 2);
+  });
+});
+
+describe('portion and strategy memory', () => {
+  it('adjusts the macro score to the portions actually logged', () => {
+    const entries = [
+      { ...entry(1, 'green', 'red'), portion: 2, carbsG: 120 },
+      { ...entry(2, 'green', 'red'), portion: 2, carbsG: 120 },
+    ];
+    const insight = mealInsight(meal, entries);
+
+    expect(insight.typicalPortion).toBe(2);
+    expect(insight.portionScore).toBeGreaterThan(insight.macroScore);
+    expect(insight.portionEffect).toBeNull();
+  });
+
+  it('compares delayed rates by bolus strategy without inventing empty groups', () => {
+    const entries = [
+      { ...entry(1, 'green', 'red'), bolusKind: 'standard' as const },
+      { ...entry(2, 'green', 'red'), bolusKind: 'standard' as const },
+      { ...entry(3, 'green', 'green'), bolusKind: 'dual' as const },
+    ];
+    const stats = bolusStrategyStats(entries);
+
+    expect(stats.map((stat) => stat.key)).toEqual(['standard', 'dual']);
+    expect(stats[0]).toMatchObject({ pairs: 2, delayed: 2, delayedRate: 1 });
+    expect(stats[1]).toMatchObject({ pairs: 1, delayed: 0, delayedRate: 0 });
+  });
+
+  it('only shows context clues with at least two paired logs', () => {
+    const entries = [
+      { ...entry(1, 'green', 'red'), context: ['out' as const] },
+      { ...entry(2, 'green', 'yellow'), context: ['out' as const] },
+      { ...entry(3, 'green', 'green'), context: ['home' as const] },
+    ];
+    const stats = contextStats(entries);
+
+    expect(stats).toHaveLength(1);
+    expect(stats[0]).toMatchObject({ key: 'out', pairs: 2, delayed: 2 });
   });
 });

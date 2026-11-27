@@ -446,6 +446,7 @@ export interface ToastItem {
   id: string;
   message: string;
   tone: 'ok' | 'error';
+  action?: { label: string; onClick: () => void };
 }
 
 let toasts: ToastItem[] = [];
@@ -455,14 +456,18 @@ function emitToasts() {
   toastSubscribers.forEach((listener) => listener());
 }
 
-export function toast(message: string, tone: 'ok' | 'error' = 'ok') {
+export function toast(
+  message: string,
+  tone: 'ok' | 'error' = 'ok',
+  action?: { label: string; onClick: () => void },
+) {
   const id = uid('toast');
-  toasts = [...toasts, { id, message, tone }];
+  toasts = [...toasts, { id, message, tone, action }];
   emitToasts();
   window.setTimeout(() => {
     toasts = toasts.filter((item) => item.id !== id);
     emitToasts();
-  }, 3600);
+  }, action ? 7000 : 3600);
 }
 
 export function ToastHost() {
@@ -482,6 +487,19 @@ export function ToastHost() {
         <div key={item.id} className={`toast toast-${item.tone}`}>
           <Icon name={item.tone === 'error' ? 'alert' : 'check'} size={16} />
           <span>{item.message}</span>
+          {item.action && (
+            <button
+              type="button"
+              className="toast-action"
+              onClick={() => {
+                item.action?.onClick();
+                toasts = toasts.filter((toastItem) => toastItem.id !== item.id);
+                emitToasts();
+              }}
+            >
+              {item.action.label}
+            </button>
+          )}
         </div>
       ))}
     </div>,

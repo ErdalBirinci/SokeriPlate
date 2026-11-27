@@ -51,7 +51,7 @@ const KIND_OPTIONS: Array<{ value: BolusKind; label: string }> = [
 ];
 
 export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal }: EntryModalProps) {
-  const { meals, entries, saveEntry, deleteEntry, settings } = useApp();
+  const { meals, entries, saveEntry, deleteEntry, undoDelete, settings } = useApp();
   const { confirm, dialog } = useConfirm();
   const existing = entryId ? entries.find((entry) => entry.id === entryId) : undefined;
 
@@ -193,13 +193,13 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
     if (!existing) return;
     const ok = await confirm({
       title: 'Delete this log?',
-      text: `${existing.mealName} · ${formatDateTime(existing.eatenAt)}. This cannot be undone.`,
+      text: `${existing.mealName} · ${formatDateTime(existing.eatenAt)}. You can undo this from the toast.`,
       confirmLabel: 'Delete log',
     });
     if (!ok) return;
     try {
       await deleteEntry(existing.id);
-      toast('Log deleted.');
+      toast('Log deleted.', 'ok', { label: 'Undo', onClick: () => void undoDelete() });
       onClose();
     } catch (err) {
       toast(err instanceof Error ? err.message : 'The log could not be deleted.', 'error');
@@ -343,6 +343,23 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
                 ))}
               </div>
             </div>
+            {meal?.variants?.length ? (
+              <div className="variant-picks" aria-label="Saved portion presets">
+                <span className="variant-picks-label">Saved portions</span>
+                {meal.variants.map((variant) => (
+                  <button
+                    type="button"
+                    key={variant.id}
+                    className={`variant-pick${portion === variant.portion ? ' is-active' : ''}`}
+                    onClick={() => setPortion(variant.portion)}
+                    title={`${variant.portion}× portion`}
+                  >
+                    {variant.label}
+                    <small>{variant.portion}×</small>
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
         </div>
 

@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { downloadBackup, downloadEncryptedBackup, parseBackup } from '../../lib/backup';
-import { parseCgmFile, suggestCgmLabels } from '../../lib/cgm';
+import {
+  downloadBackup,
+  downloadEncryptedBackup,
+  getLastBackupAt,
+  lastBackupAgeDays,
+  parseBackup,
+  saveBackupToFolder,
+} from '../../lib/backup';
 import {
   countLabel,
   formatBytes,
@@ -12,6 +18,7 @@ import {
 } from '../../lib/format';
 import { decryptBackupText, isEncryptedBackupText } from '../../lib/crypto';
 import { ClinicalReport } from './ClinicalReport';
+import { CgmImportWizard } from './CgmImportWizard';
 import { isStandalone, onInstallAvailable, promptInstall } from '../../lib/pwa';
 import { requestPersistence } from '../../lib/db';
 import type { BackupPayload, GlucoseUnit, ImportMode } from '../../lib/types';
@@ -25,7 +32,6 @@ export function SettingsView() {
     entries,
     storage,
     updateSettings,
-    updateEntry,
     loadDemo,
     clearData,
     importBackup,
@@ -46,12 +52,15 @@ export function SettingsView() {
   const [installable, setInstallable] = useState(false);
   const [backupPassword, setBackupPassword] = useState('');
   const [exportingBackup, setExportingBackup] = useState(false);
+  const [savingFolder, setSavingFolder] = useState(false);
   const [pendingImport, setPendingImport] = useState<BackupPayload | null>(null);
   const [encryptedFile, setEncryptedFile] = useState<string | null>(null);
   const [unlockPassword, setUnlockPassword] = useState('');
   const [unlocking, setUnlocking] = useState(false);
   const [applyingImport, setApplyingImport] = useState<ImportMode | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  const [cgmFile, setCgmFile] = useState<{ name: string; text: string } | null>(null);
+  const [lastBackup, setLastBackup] = useState<string | null>(null);
 
   useEffect(() => {
     setName(settings.name);
@@ -69,6 +78,7 @@ export function SettingsView() {
   }, [settings]);
 
   useEffect(() => onInstallAvailable(setInstallable), []);
+  useEffect(() => setLastBackup(getLastBackupAt()), []);
 
   const changeUnit = (next: GlucoseUnit) => {
     if (next === unit) return;
@@ -101,6 +111,7 @@ export function SettingsView() {
 
   const exportBackup = () => {
     downloadBackup(meals, entries, settings);
+    setLastBackup(getLastBackupAt());
     toast('JSON backup downloaded.');
   };
 
@@ -113,11 +124,26 @@ export function SettingsView() {
     try {
       await downloadEncryptedBackup(meals, entries, settings, backupPassword);
       setBackupPassword('');
+      setLastBackup(getLastBackupAt());
       toast('Encrypted backup downloaded. Do not lose the password; it cannot be recovered.');
     } catch (err) {
       toast(err instanceof Error ? err.message : 'The backup could not be created.', 'error');
     } finally {
       setExportingBackup(false);
+    }
+  };
+
+  const exportToFolder = async () => {
+    setSavingFolder(true);
+    try {
+      const result = await saveBackupToFolder(meals, entries, settings);
+      setLastBackup(getLastBackupAt());
+      if (result === 'saved') toast('Backup saved to the folder you chose.');
+      else if (result === 'downloaded') toast('Folder access is unavailable; JSON backup downloaded instead.');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'The backup could not be saved.', 'error');
+    } finally {
+      setSavingFolder(false);
     }
   };
 
@@ -169,31 +195,9 @@ export function SettingsView() {
     }
   };
 
-  const importCgm = async (file: File) => {
+  const openCgmFile = async (file: File) => {
     try {
-      const readings = parseCgmFile(await file.text());
-      if (!readings.length) throw new Error('No CGM readings were found in the file.');
-      const suggestions = suggestCgmLabels(entries, readings, settings);
-      if (!suggestions.length) {
-        toast('No readings matched an empty label (±45 min).');
-        return;
-      }
-      const ok = await confirm({
-        title: 'Fill in CGM labels?',
-        text: `${readings.length} readings found. ${suggestions.length} empty labels will be filled with the closest reading (±45 min). Existing labels are left untouched. Low readings are marked yellow.`,
-        confirmLabel: 'Apply labels',
-        danger: false,
-      });
-      if (!ok) return;
-      for (const suggestion of suggestions) {
-        await updateEntry(
-          suggestion.entry.id,
-          suggestion.slot === '2h'
-            ? { cgm2h: suggestion.label, cgm2hValue: suggestion.mgdl }
-            : { cgm4h: suggestion.label, cgm4hValue: suggestion.mgdl },
-        );
-      }
-      toast(`${countLabel(suggestions.length, 'label')} filled from CGM data.`);
+      setCgmFile({ name: file.name, text: await file.text() });
     } catch (err) {
       toast(err instanceof Error ? err.message : 'The CGM file could not be read.', 'error');
     }
@@ -207,6 +211,16 @@ export function SettingsView() {
       danger: false,
     });
     if (!ok) return;
+    const backupAge = lastBackupAgeDays();
+    if (backupAge === null || backupAge > 7) {
+      const proceed = await confirm({
+        title: 'No recent backup',
+        text: 'There is no backup from the last 7 days. Download one first if you may want these records later.',
+        confirmLabel: 'Delete anyway',
+        cancelLabel: 'Keep my data',
+      });
+      if (!proceed) return;
+    }
     try {
       await loadDemo();
       toast('Sample memory added.');
@@ -246,6 +260,8 @@ export function SettingsView() {
   };
 
   const quotaPercent = storage.quota ? Math.min(100, (storage.usage / storage.quota) * 100) : 0;
+  const backupAge = lastBackupAgeDays();
+  const backupFresh = backupAge !== null && backupAge <= 7;
 
   return (
     <>
@@ -352,6 +368,16 @@ export function SettingsView() {
               <b>{entries.filter((entry) => entry.cgm2h || entry.cgm4h).length}</b>
             </div>
           </div>
+          <div className={`backup-health${backupFresh ? ' is-fresh' : ' is-stale'}`}>
+            <Icon name={backupFresh ? 'shield' : 'alert'} size={15} />
+            <span>
+              {lastBackup
+                ? backupFresh
+                  ? `Last backup ${backupAge === 0 ? 'today' : `${backupAge} day${backupAge === 1 ? '' : 's'} ago`}.`
+                  : `Last backup ${backupAge} days ago. Make a fresh one.`
+                : 'No backup yet. This browser is still the only copy.'}
+            </span>
+          </div>
           <div className="field settings-password">
             <label className="field-label" htmlFor="backup-password">
               Encrypted backup password
@@ -371,6 +397,15 @@ export function SettingsView() {
             <button type="button" className="btn btn-secondary btn-sm" onClick={exportBackup}>
               <Icon name="download" size={15} />
               Download JSON
+            </button>
+            <button
+              type="button"
+              className="btn btn-quiet btn-sm"
+              onClick={() => void exportToFolder()}
+              disabled={savingFolder}
+            >
+              <Icon name="device" size={15} />
+              {savingFolder ? 'Choosing folder…' : 'Save to a folder'}
             </button>
             <button
               type="button"
@@ -410,8 +445,8 @@ export function SettingsView() {
         <section className="settings-card">
           <h2>CGM bridge</h2>
           <p>
-            Choose a Nightscout JSON or date/glucose CSV file. Readings never leave the device; only empty 2-hour and
-            4-hour labels are filled when the closest reading is within ±45 minutes.
+            Choose a Nightscout JSON, Libre/Dexcom CSV or generic CSV. The wizard previews columns, duplicates and the
+            exact labels that will change. Readings never leave the device.
           </p>
           <div className="settings-actions">
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => cgmInput.current?.click()}>
@@ -425,7 +460,7 @@ export function SettingsView() {
               className="sr-only"
               onChange={(event) => {
                 const file = event.target.files?.[0];
-                if (file) void importCgm(file);
+                if (file) void openCgmFile(file);
                 event.target.value = '';
               }}
             />
@@ -622,6 +657,12 @@ export function SettingsView() {
       </Modal>
 
       <ClinicalReport open={reportOpen} onClose={() => setReportOpen(false)} />
+      <CgmImportWizard
+        open={cgmFile !== null}
+        fileName={cgmFile?.name ?? ''}
+        text={cgmFile?.text ?? ''}
+        onClose={() => setCgmFile(null)}
+      />
 
       {dialog}
     </>

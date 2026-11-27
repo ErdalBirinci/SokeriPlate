@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { num } from '../../lib/format';
+import { num, uid } from '../../lib/format';
 import { macroPizzaScore, riskLevel, RISK_LABEL } from '../../lib/insights';
 import {
   CATEGORY_LABEL,
@@ -26,6 +26,7 @@ interface FormState {
   fatG: string;
   fiberG: string;
   notes: string;
+  variants: Array<{ id: string; label: string; portion: string }>;
 }
 
 const EMPTY: FormState = {
@@ -38,6 +39,7 @@ const EMPTY: FormState = {
   fatG: '',
   fiberG: '',
   notes: '',
+  variants: [],
 };
 
 export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
@@ -61,6 +63,11 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
         fatG: String(existing.fatG),
         fiberG: String(existing.fiberG),
         notes: existing.notes,
+        variants: (existing.variants ?? []).map((variant) => ({
+          id: variant.id,
+          label: variant.label,
+          portion: String(variant.portion),
+        })),
       });
     } else {
       setForm(EMPTY);
@@ -72,6 +79,25 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
 
   const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const updateVariant = (id: string, patch: Partial<{ label: string; portion: string }>) => {
+    setForm((prev) => ({
+      ...prev,
+      variants: prev.variants.map((variant) => (variant.id === id ? { ...variant, ...patch } : variant)),
+    }));
+  };
+
+  const addVariant = () => {
+    if (form.variants.length >= 6) return;
+    setForm((prev) => ({
+      ...prev,
+      variants: [...prev.variants, { id: uid('variant'), label: '', portion: '1' }],
+    }));
+  };
+
+  const removeVariant = (id: string) => {
+    setForm((prev) => ({ ...prev, variants: prev.variants.filter((variant) => variant.id !== id) }));
   };
 
   const preview = {
@@ -99,6 +125,17 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
       setError('One of the macro values is above the supported limit.');
       return;
     }
+    const variants = form.variants
+      .map((variant) => ({
+        id: variant.id,
+        label: variant.label.trim(),
+        portion: num(variant.portion, 1),
+      }))
+      .filter((variant) => variant.label.length > 0);
+    if (variants.some((variant) => variant.portion < 0.5 || variant.portion > 5)) {
+      setError('Portion presets must be between 0.5× and 5×.');
+      return;
+    }
     setSaving(true);
     try {
       await saveMeal(
@@ -112,6 +149,7 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
           fatG: fat,
           fiberG: fiber,
           notes: form.notes.trim(),
+          variants,
         },
         existing?.id,
       );
@@ -268,6 +306,61 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
             />
           </div>
         </div>
+      </div>
+
+      <div className="form-section">
+        <div className="form-section-head">
+          <span className="field-label">Portion presets <span className="optional">(optional)</span></span>
+          <button
+            type="button"
+            className="mini-link"
+            onClick={addVariant}
+            disabled={form.variants.length >= 6}
+          >
+            <Icon name="plus" size={12} /> Add preset
+          </button>
+        </div>
+        <span className="field-hint">
+          Save the portions you actually eat. They become one-tap choices when you log this meal.
+        </span>
+        {form.variants.length > 0 && (
+          <div className="variant-editor">
+            {form.variants.map((variant) => (
+              <div className="variant-edit-row" key={variant.id}>
+                <input
+                  className="input"
+                  placeholder="e.g. Small plate"
+                  maxLength={40}
+                  value={variant.label}
+                  aria-label="Preset name"
+                  onChange={(event) => updateVariant(variant.id, { label: event.target.value })}
+                />
+                <div className="variant-portion-input">
+                  <input
+                    className="input"
+                    type="number"
+                    min={0.5}
+                    max={5}
+                    step={0.1}
+                    inputMode="decimal"
+                    value={variant.portion}
+                    aria-label={`${variant.label || 'Preset'} portion multiplier`}
+                    onChange={(event) => updateVariant(variant.id, { portion: event.target.value })}
+                  />
+                  <span>×</span>
+                </div>
+                <button
+                  type="button"
+                  className="icon-button"
+                  onClick={() => removeVariant(variant.id)}
+                  aria-label={`Remove ${variant.label || 'preset'}`}
+                >
+                  <Icon name="trash" size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="macro-preview macro-preview-score">

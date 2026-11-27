@@ -1,4 +1,8 @@
-const ITERATIONS = 150_000;
+const DEFAULT_ITERATIONS = 310_000;
+/** Older backups used 150k; keep reading them while new files use a higher cost. */
+const LEGACY_ITERATIONS = 150_000;
+const MIN_ITERATIONS = 100_000;
+const MAX_ITERATIONS = 1_000_000;
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
 
@@ -26,7 +30,7 @@ function base64ToBytes(value: string): Uint8Array {
   return bytes;
 }
 
-async function deriveKey(password: string, salt: Uint8Array): Promise<CryptoKey> {
+async function deriveKey(password: string, salt: Uint8Array, iterations: number): Promise<CryptoKey> {
   const material = await crypto.subtle.importKey(
     'raw',
     new TextEncoder().encode(password),
@@ -35,7 +39,7 @@ async function deriveKey(password: string, salt: Uint8Array): Promise<CryptoKey>
     ['deriveKey'],
   );
   return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt: new Uint8Array(salt), iterations: ITERATIONS, hash: 'SHA-256' },
+    { name: 'PBKDF2', salt: new Uint8Array(salt), iterations, hash: 'SHA-256' },
     material,
     { name: 'AES-GCM', length: 256 },
     false,
@@ -61,7 +65,7 @@ export async function encryptBackupText(plainText: string, password: string): Pr
   if (password.length < 8) throw new Error('The password must be at least 8 characters.');
   const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
-  const key = await deriveKey(password, salt);
+  const key = await deriveKey(password, salt, DEFAULT_ITERATIONS);
   const encrypted = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv },
     key,
@@ -71,7 +75,7 @@ export async function encryptBackupText(plainText: string, password: string): Pr
     app: 'SokeriPlate',
     format: 'sokeriplate-encrypted',
     version: 1,
-    kdf: { name: 'PBKDF2', iterations: ITERATIONS, hash: 'SHA-256' },
+    kdf: { name: 'PBKDF2', iterations: DEFAULT_ITERATIONS, hash: 'SHA-256' },
     cipher: 'AES-GCM',
     salt: bytesToBase64(salt),
     iv: bytesToBase64(iv),
@@ -92,7 +96,11 @@ export async function decryptBackupText(text: string, password: string): Promise
   try {
     const salt = base64ToBytes(raw.salt);
     const iv = base64ToBytes(raw.iv);
-    const key = await deriveKey(password, salt);
+    const iterations = raw.kdf?.iterations ?? LEGACY_ITERATIONS;
+    if (!Number.isInteger(iterations) || iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS) {
+      throw new Error('Unsupported key derivation settings.');
+    }
+    const key = await deriveKey(password, salt, iterations);
     const decrypted = await crypto.subtle.decrypt(
       { name: 'AES-GCM', iv: new Uint8Array(iv) },
       key,
