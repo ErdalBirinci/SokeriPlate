@@ -1,11 +1,19 @@
 import { useMemo } from 'react';
 import {
+  countLabel,
   formatClock,
   formatPercent,
   formatShortDate,
   relativeDay,
 } from '../../lib/format';
-import { buildInsights, CONFIDENCE_HINT, CONFIDENCE_LABEL, RISK_LABEL, riskLevel } from '../../lib/insights';
+import {
+  buildInsights,
+  CONFIDENCE_HINT,
+  CONFIDENCE_LABEL,
+  hasDelayedRise,
+  RISK_LABEL,
+  riskLevel,
+} from '../../lib/insights';
 import { BOLUS_LABEL, CATEGORY_LABEL } from '../../lib/types';
 import { useApp } from '../../state/app';
 import {
@@ -60,7 +68,7 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
     return groups
       .filter((group) => group.rows.length >= 2)
       .map((group) => {
-        const delayed = group.rows.filter((entry) => entry.cgm2h === 'green' && entry.cgm4h === 'red').length;
+        const delayed = group.rows.filter(hasDelayedRise).length;
         return { ...group, delayed, rate: delayed / group.rows.length };
       });
   }, [entries, meal]);
@@ -76,9 +84,13 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
       confirmLabel: 'Delete meal',
     });
     if (!ok) return;
-    await deleteMeal(meal.id);
-    toast('Meal deleted; past logs were kept.');
-    onClose();
+    try {
+      await deleteMeal(meal.id);
+      toast('Meal deleted; past logs were kept.');
+      onClose();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'The meal could not be deleted.', 'error');
+    }
   };
 
   return (
@@ -98,7 +110,7 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
               <span className={`confidence-tag confidence-${insight.confidence}`} title={CONFIDENCE_HINT[insight.confidence]}>
                 {CONFIDENCE_LABEL[insight.confidence]}
               </span>
-              <span className="soft-tag">{insight.logs} logs</span>
+              <span className="soft-tag">{countLabel(insight.logs, 'log')}</span>
               {insight.lastEatenAt && <span className="soft-tag">last: {relativeDay(insight.lastEatenAt)}</span>}
             </div>
             <p>{meal.notes || 'No notes yet. Adding portion and cooking details strengthens the memory.'}</p>
@@ -130,9 +142,9 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
 
         <div className="stat-row-3">
           <div className="mini-stat">
-            <span>4-hour success</span>
-            <b>{formatPercent(insight.successRate)}</b>
-            <small>{insight.green}/{insight.resolved} in range</small>
+            <span>Latest-label success</span>
+            <b>{insight.resolved ? formatPercent(insight.successRate) : '—'}</b>
+            <small>{insight.resolved ? `${insight.green}/${insight.resolved} in range` : 'no labels yet'}</small>
           </div>
           <div className="mini-stat">
             <span>Delayed rises</span>
@@ -216,8 +228,14 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
         <div className="memory-facts">
           <div className="memory-fact">
             <Ring value={insight.successRate} size={52} thickness={5} tone="mint">
-              {Math.round(insight.successRate * 100)}
-              <small>%</small>
+              {insight.resolved ? (
+                <>
+                  {Math.round(insight.successRate * 100)}
+                  <small>%</small>
+                </>
+              ) : (
+                '—'
+              )}
             </Ring>
             <div>
               <span>Time in range</span>
@@ -226,12 +244,18 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
           </div>
           <div className="memory-fact">
             <Ring value={insight.delayedRate} size={52} thickness={5} tone="peach">
-              {Math.round(insight.delayedRate * 100)}
-              <small>%</small>
+              {insight.trackedPairs ? (
+                <>
+                  {Math.round(insight.delayedRate * 100)}
+                  <small>%</small>
+                </>
+              ) : (
+                '—'
+              )}
             </Ring>
             <div>
               <span>Delayed-rise rate</span>
-              <b>{insight.trackedPairs ? `${insight.delayed}/${insight.trackedPairs} logs` : 'Waiting for two labels'}</b>
+              <b>{insight.trackedPairs ? `${insight.delayed}/${insight.trackedPairs} pairs` : 'Waiting for two labels'}</b>
             </div>
           </div>
           <div className="memory-fact">

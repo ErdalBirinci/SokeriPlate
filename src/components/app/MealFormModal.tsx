@@ -87,8 +87,16 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
       setError('Give the meal a name.');
       return;
     }
-    if (num(form.carbsG, -1) < 0 || num(form.proteinG, -1) < 0 || num(form.fatG, -1) < 0) {
+    const carbs = num(form.carbsG, 0);
+    const protein = num(form.proteinG, 0);
+    const fat = num(form.fatG, 0);
+    const fiber = num(form.fiberG, 0);
+    if (carbs < 0 || protein < 0 || fat < 0 || fiber < 0) {
       setError('Macros cannot be negative.');
+      return;
+    }
+    if (carbs > 400 || protein > 300 || fat > 300 || fiber > 100) {
+      setError('One of the macro values is above the supported limit.');
       return;
     }
     setSaving(true);
@@ -99,10 +107,10 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
           emoji: form.emoji,
           category: form.category,
           portionLabel: form.portionLabel.trim() || '1 serving',
-          carbsG: Math.max(0, num(form.carbsG)),
-          proteinG: Math.max(0, num(form.proteinG)),
-          fatG: Math.max(0, num(form.fatG)),
-          fiberG: Math.max(0, num(form.fiberG)),
+          carbsG: carbs,
+          proteinG: protein,
+          fatG: fat,
+          fiberG: fiber,
           notes: form.notes.trim(),
         },
         existing?.id,

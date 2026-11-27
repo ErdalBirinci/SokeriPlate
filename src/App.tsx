@@ -10,7 +10,14 @@ function UpdateBanner() {
   const [ready, setReady] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
-  useEffect(() => onServiceWorkerUpdate(() => setReady(true)), []);
+  useEffect(
+    () =>
+      onServiceWorkerUpdate(() => {
+        setReady(true);
+        setDismissed(false);
+      }),
+    [],
+  );
 
   if (!ready || dismissed) return null;
 

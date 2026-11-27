@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { formatGlucose, formatPercent, glucoseUnitLabel } from '../../lib/format';
-import { CONFIDENCE_LABEL, CONFIDENCE_HINT, buildInsights } from '../../lib/insights';
+import { countLabel, formatGlucose, formatPercent, glucoseUnitLabel } from '../../lib/format';
+import { CONFIDENCE_LABEL, CONFIDENCE_HINT, buildInsights, hasDelayedRise } from '../../lib/insights';
 import type { Entry, Meal, Settings } from '../../lib/types';
 import { useApp } from '../../state/app';
 import { Icon, Modal, Segmented, toast } from '../ui';
@@ -15,13 +15,19 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
+function fourHourSuccess(entries: Entry[], mealId: string): number | null {
+  const logs = entries.filter((entry) => entry.mealId === mealId && entry.cgm4h);
+  if (!logs.length) return null;
+  return logs.filter((entry) => entry.cgm4h === 'green').length / logs.length;
+}
+
 function reportHtml(entries: Entry[], meals: Meal[], settings: Settings, days: number): string {
   const tagged = entries.filter((entry) => entry.cgm2h || entry.cgm4h);
   const green = tagged.filter((entry) => entry.cgm4h === 'green').length;
   const yellow = tagged.filter((entry) => entry.cgm4h === 'yellow').length;
   const red = tagged.filter((entry) => entry.cgm4h === 'red').length;
   const pairs = entries.filter((entry) => entry.cgm2h && entry.cgm4h).length;
-  const delayed = entries.filter((entry) => entry.cgm2h === 'green' && entry.cgm4h === 'red').length;
+  const delayed = entries.filter(hasDelayedRise).length;
   const avgCarbs = entries.length
     ? Math.round(entries.reduce((sum, entry) => sum + entry.carbsG, 0) / entries.length)
     : 0;
@@ -34,7 +40,7 @@ function reportHtml(entries: Entry[], meals: Meal[], settings: Settings, days: n
     .map((meal) => {
       const logs = entries.filter((entry) => entry.mealId === meal.id);
       const insight = insightByMeal.get(meal.id);
-      return { meal, logs: logs.length, insight };
+      return { meal, logs: logs.length, insight, fourHourRate: fourHourSuccess(entries, meal.id) };
     })
     .filter((row) => row.logs > 0 && row.insight)
     .sort((a, b) => b.logs - a.logs)
@@ -69,7 +75,7 @@ function reportHtml(entries: Entry[], meals: Meal[], settings: Settings, days: n
   <div class="head">
     <div>
       <h1>Clinical summary</h1>
-      <div class="muted">${escapeHtml(settings.name || 'Unnamed profile')} · last ${days} days · ${new Date().toLocaleDateString('en-US')}</div>
+      <div class="muted">${escapeHtml(settings.name || 'Unnamed profile')} · last ${countLabel(days, 'day')} · ${new Date().toLocaleDateString('en-US')}</div>
     </div>
     <div class="muted">
       Target: ${formatGlucose(settings.targetLow, settings.unit)}–${formatGlucose(settings.targetHigh, settings.unit)}
@@ -98,10 +104,10 @@ function reportHtml(entries: Entry[], meals: Meal[], settings: Settings, days: n
     <tr><th>Meal</th><th>Logs</th><th>4-hour in range</th><th>Delayed rise</th><th>Confidence</th></tr>
     ${mealRows
       .map(
-        ({ meal, logs, insight }) => `<tr>
+        ({ meal, logs, insight, fourHourRate }) => `<tr>
           <td>${escapeHtml(meal.name)}</td>
           <td>${logs}</td>
-          <td>${insight ? formatPercent(insight.successRate) : '—'}</td>
+          <td>${fourHourRate !== null ? formatPercent(fourHourRate) : '—'}</td>
           <td>${insight ? `${insight.delayed}/${insight.trackedPairs}` : '—'}</td>
           <td><span class="pill">${insight ? CONFIDENCE_LABEL[insight.confidence] : '—'}</span></td>
         </tr>`,
@@ -132,7 +138,7 @@ export function ClinicalReport({ open, onClose }: { open: boolean; onClose: () =
   const yellow = tagged.filter((entry) => entry.cgm4h === 'yellow').length;
   const red = tagged.filter((entry) => entry.cgm4h === 'red').length;
   const pairs = filtered.filter((entry) => entry.cgm2h && entry.cgm4h).length;
-  const delayed = filtered.filter((entry) => entry.cgm2h === 'green' && entry.cgm4h === 'red').length;
+  const delayed = filtered.filter(hasDelayedRise).length;
   const greenRate = green + yellow + red ? green / (green + yellow + red) : 0;
 
   const topMeals = useMemo(() => {
@@ -140,7 +146,8 @@ export function ClinicalReport({ open, onClose }: { open: boolean; onClose: () =
     return insights
       .filter((insight) => insight.logs > 0)
       .sort((a, b) => b.logs - a.logs)
-      .slice(0, 5);
+      .slice(0, 5)
+      .map((insight) => ({ ...insight, fourHourRate: fourHourSuccess(filtered, insight.mealId) }));
   }, [meals, filtered]);
 
   const print = () => {
@@ -184,7 +191,7 @@ export function ClinicalReport({ open, onClose }: { open: boolean; onClose: () =
             { value: '365', label: '1 year' },
           ]}
         />
-        <span className="report-count">{filtered.length} logs</span>
+        <span className="report-count">{countLabel(filtered.length, 'log')}</span>
       </div>
 
       <div className="report-grid">
@@ -228,7 +235,7 @@ export function ClinicalReport({ open, onClose }: { open: boolean; onClose: () =
             <div className="report-row report-row-head">
               <span>Meal</span>
               <span>Logs</span>
-              <span>In range</span>
+              <span>4-hour in range</span>
               <span>Delayed</span>
             </div>
             {topMeals.map((insight) => (
@@ -237,7 +244,7 @@ export function ClinicalReport({ open, onClose }: { open: boolean; onClose: () =
                   {insight.emoji} {insight.name}
                 </b>
                 <span>{insight.logs}</span>
-                <span>{formatPercent(insight.successRate)}</span>
+                <span>{insight.fourHourRate !== null ? formatPercent(insight.fourHourRate) : '—'}</span>
                 <span>
                   {insight.delayed}/{insight.trackedPairs}
                   <small title={CONFIDENCE_HINT[insight.confidence]}>{CONFIDENCE_LABEL[insight.confidence]}</small>

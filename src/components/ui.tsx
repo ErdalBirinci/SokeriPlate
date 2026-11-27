@@ -127,6 +127,10 @@ export function Logo({ compact = false, light = false }: { compact?: boolean; li
 
 /* ------------------------------------------------------------------ modal */
 
+const openModals: symbol[] = [];
+let bodyLockCount = 0;
+let originalBodyOverflow = '';
+
 export function Modal({
   open,
   onClose,
@@ -145,14 +149,18 @@ export function Modal({
   size?: 'sm' | 'md' | 'lg';
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const modalId = useRef<symbol>(Symbol('modal'));
   const titleId = useId();
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
+    const id = modalId.current;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const bodyOverflow = document.body.style.overflow;
+    openModals.push(id);
+    if (bodyLockCount === 0) originalBodyOverflow = document.body.style.overflow;
+    bodyLockCount += 1;
     document.body.style.overflow = 'hidden';
 
     const focusables = () => {
@@ -171,7 +179,9 @@ export function Modal({
     });
 
     const handleKey = (event: KeyboardEvent) => {
+      if (openModals[openModals.length - 1] !== id) return;
       if (event.key === 'Escape') {
+        event.preventDefault();
         closeRef.current();
         return;
       }
@@ -197,7 +207,10 @@ export function Modal({
     return () => {
       window.cancelAnimationFrame(frame);
       document.removeEventListener('keydown', handleKey);
-      document.body.style.overflow = bodyOverflow;
+      const index = openModals.lastIndexOf(id);
+      if (index >= 0) openModals.splice(index, 1);
+      bodyLockCount = Math.max(0, bodyLockCount - 1);
+      if (bodyLockCount === 0) document.body.style.overflow = originalBodyOverflow;
       previousFocus?.focus();
     };
   }, [open]);

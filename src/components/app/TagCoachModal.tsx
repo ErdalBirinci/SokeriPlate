@@ -11,7 +11,10 @@ export function TagCoachModal({ open, onClose }: { open: boolean; onClose: () =>
 
   const emojiFor = (mealId: string) => meals.find((meal) => meal.id === mealId)?.emoji ?? '🍽';
 
-  const applyLabel = async (id: string, patch: { cgm2h?: 'green' | 'yellow' | 'red'; cgm4h?: 'green' | 'yellow' | 'red' }) => {
+  const applyLabel = async (
+    id: string,
+    patch: { cgm2h?: 'green' | 'yellow' | 'red' | null; cgm4h?: 'green' | 'yellow' | 'red' | null },
+  ) => {
     try {
       await updateEntry(id, patch);
     } catch {
@@ -68,9 +71,7 @@ export function TagCoachModal({ open, onClose }: { open: boolean; onClose: () =>
                     label="2-hour"
                     hint="2 hours after the meal"
                     value={entry.cgm2h}
-                    onChange={(value) => {
-                      if (value) void applyLabel(entry.id, { cgm2h: value });
-                    }}
+                    onChange={(value) => void applyLabel(entry.id, { cgm2h: value })}
                   />
                 )}
                 {needs.includes('4h') && (
@@ -78,9 +79,7 @@ export function TagCoachModal({ open, onClose }: { open: boolean; onClose: () =>
                     label="4-hour"
                     hint="Delayed-rise window"
                     value={entry.cgm4h}
-                    onChange={(value) => {
-                      if (value) void applyLabel(entry.id, { cgm4h: value });
-                    }}
+                    onChange={(value) => void applyLabel(entry.id, { cgm4h: value })}
                   />
                 )}
               </div>

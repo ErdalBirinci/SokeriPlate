@@ -82,7 +82,11 @@ function parseJson(text: string): CgmReading[] {
 function parseCsv(text: string): CgmReading[] {
   const lines = text.split(/\r?\n/).filter((line) => line.trim());
   if (!lines.length) return [];
-  const delimiter = (lines[0].match(/;/g)?.length ?? 0) > (lines[0].match(/,/g)?.length ?? 0) ? ';' : ',';
+  const semicolons = lines[0].match(/;/g)?.length ?? 0;
+  const commas = lines[0].match(/,/g)?.length ?? 0;
+  // Prefer semicolons when present: a headerless European export can pair
+  // semicolon-separated columns with a decimal comma (11:00;7,8).
+  const delimiter = semicolons > 0 && semicolons >= commas ? ';' : ',';
   const rows = lines.map((line) =>
     line.split(delimiter).map((cell) => cell.trim().replace(/^"|"$/g, '')),
   );
@@ -107,7 +111,7 @@ function parseCsv(text: string): CgmReading[] {
 
 /** Reads Nightscout JSON or a timestamp/glucose CSV without uploading it anywhere. */
 export function parseCgmFile(text: string): CgmReading[] {
-  const trimmed = text.trim();
+  const trimmed = text.replace(/^\uFEFF/, '').trim();
   if (!trimmed) return [];
   const readings = trimmed.startsWith('{') || trimmed.startsWith('[') ? parseJson(trimmed) : parseCsv(trimmed);
   return readings.sort((a, b) => a.at - b.at);

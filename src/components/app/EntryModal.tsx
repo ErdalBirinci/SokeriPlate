@@ -3,7 +3,6 @@ import {
   formatClock,
   formatDateTime,
   formatGlucose,
-  fromDateTimeInput,
   glucoseUnitLabel,
   hoursSince,
   num,
@@ -11,7 +10,14 @@ import {
   toMgdl,
 } from '../../lib/format';
 import { mealInsight, riskLevel, RISK_LABEL } from '../../lib/insights';
-import { BOLUS_LABEL, CONTEXT_LABEL, type BolusKind, type MealContext, type TrafficLight } from '../../lib/types';
+import {
+  BOLUS_LABEL,
+  CONTEXT_LABEL,
+  type BolusKind,
+  type GlucoseUnit,
+  type MealContext,
+  type TrafficLight,
+} from '../../lib/types';
 import { useApp } from '../../state/app';
 import { Icon, Modal, RiskPill, TrafficPicker, toast, useConfirm } from '../ui';
 
@@ -24,6 +30,19 @@ interface EntryModalProps {
 }
 
 const PORTIONS = [0.5, 1, 1.5, 2];
+
+function parseOptionalGlucose(value: string, unit: GlucoseUnit): number | null {
+  if (!value.trim()) return null;
+  const numeric = num(value, Number.NaN);
+  if (!Number.isFinite(numeric) || numeric <= 0) {
+    throw new Error('Enter a valid glucose reading.');
+  }
+  const mgdl = Math.round(toMgdl(numeric, unit));
+  if (mgdl < 20 || mgdl > 600) {
+    throw new Error('A reading must be between 20–600 mg/dL (1.1–33.3 mmol/L).');
+  }
+  return mgdl;
+}
 
 const KIND_OPTIONS: Array<{ value: BolusKind; label: string }> = [
   { value: 'standard', label: BOLUS_LABEL.standard },
@@ -58,7 +77,7 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
     if (existing) {
       setMealId(meals.some((item) => item.id === existing.mealId) ? existing.mealId : '');
       setEatenAt(toDateTimeInput(new Date(existing.eatenAt)));
-      setPortion(existing.portion);
+      setPortion(Math.min(5, Math.max(0.5, existing.portion)));
       setBolus(existing.bolusUnits ? String(existing.bolusUnits) : '');
       setKind(existing.bolusKind);
       setExtendedPct(existing.extendedPct !== null ? String(existing.extendedPct) : '35');
@@ -114,27 +133,50 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
       return;
     }
     const bolusValue = num(bolus, Number.NaN);
-    if (!Number.isFinite(bolusValue) || bolusValue < 0) {
+    if (!Number.isFinite(bolusValue) || bolusValue < 0 || bolusValue > 60) {
       setError('Enter the bolus units. If you did not take any, enter 0.');
       return;
     }
+
+    const eatenDate = new Date(eatenAt);
+    if (Number.isNaN(eatenDate.getTime())) {
+      setError('Enter a valid meal time.');
+      return;
+    }
+    if (eatenDate.getTime() > Date.now() + 5 * 60_000) {
+      setError('The meal time cannot be in the future.');
+      return;
+    }
+
+    let cgm2hValue: number | null;
+    let cgm4hValue: number | null;
+    try {
+      cgm2hValue = parseOptionalGlucose(value2h, settings.unit);
+      cgm4hValue = parseOptionalGlucose(value4h, settings.unit);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Enter a valid glucose reading.');
+      return;
+    }
+
+    const portionValue = Math.min(5, Math.max(0.5, portion));
     setSaving(true);
     try {
       await saveEntry(
         {
           mealId: meal.id,
-          eatenAt: fromDateTimeInput(eatenAt),
-          portion,
+          eatenAt: eatenDate.toISOString(),
+          portion: portionValue,
           bolusUnits: bolusValue,
           bolusKind: kind,
-          extendedPct: kind === 'standard' ? null : num(extendedPct, 0),
-          extendedHours: kind === 'standard' ? null : num(extendedHours, 0),
+          extendedPct: kind === 'standard' ? null : Math.min(100, Math.max(0, num(extendedPct, 0))),
+          extendedHours: kind === 'standard' ? null : Math.min(12, Math.max(0, num(extendedHours, 0))),
           cgm2h,
           cgm4h,
-          cgm2hValue: value2h.trim() === '' ? null : Math.round(toMgdl(num(value2h), settings.unit)),
-          cgm4hValue: value4h.trim() === '' ? null : Math.round(toMgdl(num(value4h), settings.unit)),
+          cgm2hValue,
+          cgm4hValue,
           notes: notes.trim(),
-          preBolusMin: preBolus.trim() === '' ? null : Math.max(0, Math.round(num(preBolus, 0))),
+          preBolusMin:
+            preBolus.trim() === '' ? null : Math.min(180, Math.max(0, Math.round(num(preBolus, 0)))),
           context,
         },
         existing?.id,
@@ -155,27 +197,42 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
       confirmLabel: 'Delete log',
     });
     if (!ok) return;
-    await deleteEntry(existing.id);
-    toast('Log deleted.');
-    onClose();
+    try {
+      await deleteEntry(existing.id);
+      toast('Log deleted.');
+      onClose();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'The log could not be deleted.', 'error');
+    }
   };
 
   if (!meals.length) {
     return (
-      <Modal open={open} onClose={onClose} title="Add a meal first" size="sm">
-        <p className="confirm-text">
-          A meal log needs at least one meal. Enter the meal’s macros once, then pick it each time.
-        </p>
-        <div className="modal-actions-row">
-          <button type="button" className="btn btn-quiet" onClick={onClose}>
-            Close
-          </button>
-          <button type="button" className="btn btn-primary" onClick={onCreateMeal}>
-            <Icon name="plus" size={16} />
-            New meal
-          </button>
-        </div>
-      </Modal>
+      <>
+        <Modal open={open} onClose={onClose} title="Add a meal first" size="sm">
+          <p className="confirm-text">
+            A meal log needs at least one meal. Enter the meal’s macros once, then pick it each time.
+          </p>
+          <div className="modal-actions-row">
+            {existing && (
+              <button type="button" className="btn btn-quiet danger-text" onClick={handleDelete}>
+                <Icon name="trash" size={15} />
+                Delete log
+              </button>
+            )}
+            <div className="action-group">
+              <button type="button" className="btn btn-quiet" onClick={onClose}>
+                Close
+              </button>
+              <button type="button" className="btn btn-primary" onClick={onCreateMeal}>
+                <Icon name="plus" size={16} />
+                New meal
+              </button>
+            </div>
+          </div>
+        </Modal>
+        {dialog}
+      </>
     );
   }
 
@@ -271,7 +328,7 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
                 max={5}
                 step={0.5}
                 value={portion}
-                onChange={(event) => setPortion(Math.max(0.5, num(event.target.value, 1)))}
+                onChange={(event) => setPortion(Math.min(5, Math.max(0.5, num(event.target.value, 1))))}
               />
               <div className="portion-quick">
                 {PORTIONS.map((value) => (
@@ -490,7 +547,8 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
             </button>
           ) : (
             <span className="action-hint">
-              Your target range: {settings.targetLow}–{settings.targetHigh} mg/dL
+              Your target range: {formatGlucose(settings.targetLow, settings.unit)}–
+              {formatGlucose(settings.targetHigh, settings.unit)} {glucoseUnitLabel(settings.unit)}
             </span>
           )}
           <div className="action-group">

@@ -20,7 +20,7 @@ let dbPromise: Promise<IDBDatabase> | null = null;
 export function openDb(): Promise<IDBDatabase> {
   if (dbPromise) return dbPromise;
 
-  dbPromise = new Promise((resolve, reject) => {
+  const promise = new Promise<IDBDatabase>((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
       reject(new Error('This browser does not support IndexedDB.'));
       return;
@@ -51,11 +51,19 @@ export function openDb(): Promise<IDBDatabase> {
       };
       resolve(db);
     };
-    request.onerror = () => reject(request.error ?? new Error('The database could not be opened.'));
-    request.onblocked = () => reject(new Error('The database is open in another tab.'));
+    request.onerror = () => {
+      reject(request.error ?? new Error('The database could not be opened.'));
+    };
+    request.onblocked = () => {
+      reject(new Error('The database is open in another tab.'));
+    };
   });
 
-  return dbPromise;
+  dbPromise = promise;
+  void promise.catch(() => {
+    if (dbPromise === promise) dbPromise = null;
+  });
+  return promise;
 }
 
 function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {

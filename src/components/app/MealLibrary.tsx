@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { formatPercent, formatShortDate } from '../../lib/format';
+import { countLabel, formatPercent, formatShortDate } from '../../lib/format';
 import { buildInsights, CONFIDENCE_LABEL, RISK_LABEL, riskLevel } from '../../lib/insights';
 import {
   CATEGORY_LABEL,
@@ -50,7 +50,7 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
           <span className="page-eyebrow">Personal memory</span>
           <h1 className="page-title">Meals</h1>
           <p className="page-sub">
-            {meals.length} meals · {entries.length} logs. The same meal gets more familiar every time.
+            {countLabel(meals.length, 'meal')} · {countLabel(entries.length, 'log')}. The same meal gets more familiar every time.
           </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={onAddMeal}>
@@ -177,11 +177,20 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
                   thickness={5}
                   tone={insight.riskScore >= 65 ? 'peach' : 'mint'}
                 >
-                  {Math.round(insight.successRate * 100)}
-                  <small>%</small>
+                  {insight.resolved ? (
+                    <>
+                      {Math.round(insight.successRate * 100)}
+                      <small>%</small>
+                    </>
+                  ) : (
+                    '—'
+                  )}
                 </Ring>
                 <div className="meal-card-stats">
-                  <b>{insight.logs} logs · {formatPercent(insight.successRate)} in range</b>
+                  <b>
+                    {countLabel(insight.logs, 'log')} ·{' '}
+                    {insight.resolved ? `${formatPercent(insight.successRate)} in range` : 'no labels yet'}
+                  </b>
                   <span>
                     {insight.trackedPairs
                       ? `${insight.delayed}/${insight.trackedPairs} delayed rises`

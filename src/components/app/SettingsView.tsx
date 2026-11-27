@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { downloadBackup, downloadEncryptedBackup, parseBackup } from '../../lib/backup';
 import { parseCgmFile, suggestCgmLabels } from '../../lib/cgm';
 import {
+  countLabel,
   formatBytes,
   formatGlucose,
   fromMgdl,
@@ -71,27 +72,31 @@ export function SettingsView() {
 
   const changeUnit = (next: GlucoseUnit) => {
     if (next === unit) return;
-    const lowMg = toMgdl(num(low, settings.targetLow), unit);
-    const highMg = toMgdl(num(high, settings.targetHigh), unit);
+    const lowMg = toMgdl(num(low, fromMgdl(settings.targetLow, unit)), unit);
+    const highMg = toMgdl(num(high, fromMgdl(settings.targetHigh, unit)), unit);
     setUnit(next);
     setLow(next === 'mmol' ? fromMgdl(lowMg, 'mmol').toFixed(1) : String(Math.round(lowMg)));
     setHigh(next === 'mmol' ? fromMgdl(highMg, 'mmol').toFixed(1) : String(Math.round(highMg)));
   };
 
   const saveProfile = async () => {
-    const lowMg = Math.round(toMgdl(num(low, settings.targetLow), unit));
-    const highMg = Math.round(toMgdl(num(high, settings.targetHigh), unit));
-    if (lowMg <= 40 || highMg > 400 || lowMg >= highMg - 5) {
+    const lowMg = Math.round(toMgdl(num(low, fromMgdl(settings.targetLow, unit)), unit));
+    const highMg = Math.round(toMgdl(num(high, fromMgdl(settings.targetHigh, unit)), unit));
+    if (lowMg < 40 || highMg > 400 || lowMg >= highMg - 5) {
       toast('Check the target range.', 'error');
       return;
     }
-    await updateSettings({
-      name: name.trim().slice(0, 60),
-      unit,
-      targetLow: lowMg,
-      targetHigh: highMg,
-    });
-    toast('Preferences saved.');
+    try {
+      await updateSettings({
+        name: name.trim().slice(0, 60),
+        unit,
+        targetLow: lowMg,
+        targetHigh: highMg,
+      });
+      toast('Preferences saved.');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Preferences could not be saved.', 'error');
+    }
   };
 
   const exportBackup = () => {
@@ -188,7 +193,7 @@ export function SettingsView() {
             : { cgm4h: suggestion.label, cgm4hValue: suggestion.mgdl },
         );
       }
-      toast(`${suggestions.length} labels filled from CGM data.`);
+      toast(`${countLabel(suggestions.length, 'label')} filled from CGM data.`);
     } catch (err) {
       toast(err instanceof Error ? err.message : 'The CGM file could not be read.', 'error');
     }
@@ -202,25 +207,37 @@ export function SettingsView() {
       danger: false,
     });
     if (!ok) return;
-    await loadDemo();
-    toast('Sample memory added.');
+    try {
+      await loadDemo();
+      toast('Sample memory added.');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Sample data could not be added.', 'error');
+    }
   };
 
   const handleClear = async () => {
     const ok = await confirm({
       title: 'Delete all records?',
-      text: `${meals.length} meals and ${entries.length} meal logs will be deleted from this device. We recommend downloading a JSON backup first.`,
+      text: `${countLabel(meals.length, 'meal')} and ${countLabel(entries.length, 'meal log')} will be deleted from this device. We recommend downloading a JSON backup first.`,
       confirmLabel: 'Delete everything',
     });
     if (!ok) return;
-    await clearData();
-    toast('All records deleted.');
+    try {
+      await clearData();
+      toast('All records deleted.');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Records could not be deleted.', 'error');
+    }
   };
 
   const handlePersist = async () => {
-    const ok = await requestPersistence();
-    await reloadStorage();
-    toast(ok ? 'Persistent storage enabled.' : 'The browser did not allow persistent storage.');
+    try {
+      const ok = await requestPersistence();
+      await reloadStorage();
+      toast(ok ? 'Persistent storage enabled.' : 'The browser did not allow persistent storage.');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Storage protection could not be requested.', 'error');
+    }
   };
 
   const handleInstall = async () => {

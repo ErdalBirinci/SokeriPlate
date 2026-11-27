@@ -108,7 +108,7 @@ function buildAdvice(insight: Omit<MealInsight, 'advice'>): string {
     return 'At least two paired labels are needed for a personal pattern. Mark the 2-hour and 4-hour results together.';
   }
   if (insight.delayedRate >= 0.5) {
-    return `${insight.delayed} of ${insight.trackedPairs} four-hour logs show a delayed rise. Pay special attention to the 3–4 hour window.`;
+    return `${insight.delayed} of ${insight.trackedPairs} paired logs show a delayed rise. Pay special attention to the 3–4 hour window.`;
   }
   if (insight.successRate >= 0.7) {
     return `${insight.green} of ${insight.resolved} logs stayed in range. This meal is predictable for you.`;
@@ -221,7 +221,7 @@ export function buildDelayHeatmap(entries: Entry[]): DelayCell[] {
     const block = Math.floor(date.getHours() / 4);
     const cell = cells[day * 6 + block];
     cell.count += 1;
-    if (entry.cgm4h === 'red') cell.delayed += 1;
+    if (hasDelayedRise(entry)) cell.delayed += 1;
   }
   return cells;
 }
@@ -269,6 +269,7 @@ export function timeBucket(iso: string): TimeBucket {
 export interface BucketStat {
   bucket: TimeBucket;
   logs: number;
+  resolved: number;
   greenRate: number;
 }
 
@@ -278,7 +279,12 @@ export function bucketStats(entries: Entry[]): BucketStat[] {
     const logs = entries.filter((entry) => timeBucket(entry.eatenAt) === bucket);
     const resolved = logs.filter((entry) => latestStatus(entry) !== null);
     const green = resolved.filter((entry) => latestStatus(entry) === 'green').length;
-    return { bucket, logs: logs.length, greenRate: resolved.length ? green / resolved.length : 0 };
+    return {
+      bucket,
+      logs: logs.length,
+      resolved: resolved.length,
+      greenRate: resolved.length ? green / resolved.length : 0,
+    };
   });
 }
 

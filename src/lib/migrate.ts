@@ -137,9 +137,10 @@ export function migrateLegacyData(
         }
       : { ...entry };
 
-    if (Array.isArray(entry.context)) {
+    if (entry.context !== undefined) {
       const contexts: MealContext[] = [];
-      for (const value of entry.context) {
+      const values = Array.isArray(entry.context) ? entry.context : [entry.context];
+      for (const value of values) {
         const normalized = normalizeLegacyContext(value);
         if (normalized && !contexts.includes(normalized)) contexts.push(normalized);
       }
@@ -149,10 +150,15 @@ export function migrateLegacyData(
     return next;
   });
 
+  const rawHigh = Number.isFinite(settings.targetHigh) ? settings.targetHigh : 180;
+  const rawLow = Number.isFinite(settings.targetLow) ? settings.targetLow : 70;
+  const targetHigh = Math.max(50, Math.min(400, rawHigh));
+  const targetLow = Math.max(40, Math.min(rawLow, targetHigh - 10));
+
   return {
     meals: nextMeals,
     entries: nextEntries,
-    settings: { ...settings, schemaVersion: CURRENT_SCHEMA_VERSION },
+    settings: { ...settings, targetLow, targetHigh, schemaVersion: CURRENT_SCHEMA_VERSION },
     changed: true,
   };
 }

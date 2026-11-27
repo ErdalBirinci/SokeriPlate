@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { formatPercent } from '../../lib/format';
+import { countLabel, formatPercent } from '../../lib/format';
 import {
   BUCKET_LABEL,
   bucketStats,
@@ -45,7 +45,7 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
   const worstBucket = useMemo(
     () =>
       [...buckets]
-        .filter((bucket) => bucket.logs > 0)
+        .filter((bucket) => bucket.resolved > 0)
         .sort((a, b) => a.greenRate - b.greenRate)[0] ?? null,
     [buckets],
   );
@@ -82,7 +82,7 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
           <span className="page-eyebrow">Personal analytics</span>
           <h1 className="page-title">Analytics</h1>
           <p className="page-sub">
-            {stats.logs} logs · calculated only from your own data, on your device.
+            {countLabel(stats.logs, 'log')} · calculated only from your own data, on your device.
           </p>
         </div>
         <Segmented
@@ -100,22 +100,22 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
       <div className="kpi-grid">
         <StatBlock
           label="Time in range"
-          value={formatPercent(stats.greenRate)}
-          hint={`${stats.resolved} labelled logs`}
+          value={stats.resolved ? formatPercent(stats.greenRate) : '—'}
+          hint={countLabel(stats.resolved, 'labelled log')}
           icon="target"
           tone="mint"
         />
         <StatBlock
           label="Delayed rises"
-          value={formatPercent(stats.delayedRate)}
-          hint={`${stats.delayedCount}/${stats.trackedPairs} paired logs`}
+          value={stats.trackedPairs ? formatPercent(stats.delayedRate) : '—'}
+          hint={`${stats.delayedCount}/${stats.trackedPairs} pairs`}
           icon="flame"
           tone="peach"
         />
         <StatBlock
           label="Average bolus"
           value={stats.avgBolus !== null ? `${stats.avgBolus.toFixed(1)} U` : '—'}
-          hint={`${stats.activeMeals} active meals`}
+          hint={countLabel(stats.activeMeals, 'active meal')}
           icon="bolt"
           tone="amber"
         />
@@ -184,23 +184,23 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
                 <span className="bucket-track">
                   <span
                     className={bucket.greenRate < 0.5 ? 'warm' : ''}
-                    style={{ width: `${bucket.logs ? Math.max(3, bucket.greenRate * 100) : 0}%` }}
+                    style={{ width: `${bucket.resolved ? Math.max(3, bucket.greenRate * 100) : 0}%` }}
                   />
                 </span>
-                <span className="bucket-value">{bucket.logs ? formatPercent(bucket.greenRate) : '—'}</span>
+                <span className="bucket-value">{bucket.resolved ? formatPercent(bucket.greenRate) : '—'}</span>
               </div>
             ))}
             <div className="bucket-legend">
               {buckets.map((bucket) => (
-                <span key={bucket.bucket}>{BUCKET_LABEL[bucket.bucket].split(' · ')[1]} · {bucket.logs} logs</span>
+                <span key={bucket.bucket}>{BUCKET_LABEL[bucket.bucket].split(' · ')[1]} · {countLabel(bucket.logs, 'log')}</span>
               ))}
             </div>
           </div>
           {worstBucket && (
             <p className="panel-note">
               <Icon name="info" size={14} />
-              Toughest window: <b>{BUCKET_LABEL[worstBucket.bucket]}</b>. {worstBucket.logs} logs,{' '}
-              {formatPercent(worstBucket.greenRate)} in range.
+              Toughest window: <b>{BUCKET_LABEL[worstBucket.bucket]}</b>. {countLabel(worstBucket.logs, 'log')},{' '}
+              {worstBucket.resolved} labelled, {formatPercent(worstBucket.greenRate)} in range.
             </p>
           )}
         </section>
@@ -226,7 +226,18 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
               </thead>
               <tbody>
                 {tableRows.map((insight) => (
-                  <tr key={insight.mealId} onClick={() => onOpenMeal(insight.mealId)} tabIndex={0} role="button">
+                  <tr
+                    key={insight.mealId}
+                    onClick={() => onOpenMeal(insight.mealId)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        onOpenMeal(insight.mealId);
+                      }
+                    }}
+                    tabIndex={0}
+                    role="button"
+                  >
                     <td>
                       <span className="table-meal">
                         {insight.emoji} {insight.name}

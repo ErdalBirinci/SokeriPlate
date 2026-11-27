@@ -87,14 +87,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ]);
       const nextSettings: Settings = { ...DEFAULT_SETTINGS, ...(record?.value ?? {}) };
       const migrated = migrateLegacyData(storedMeals, storedEntries, nextSettings);
+      let finalInfo = info;
       if (migrated.changed) {
         await replaceBackupData(migrated.meals, migrated.entries, migrated.settings);
+        if (withStorage) finalInfo = await storageState();
       }
       setMeals([...migrated.meals].sort(byName));
       setEntries([...migrated.entries].sort(byDate));
       settingsRef.current = migrated.settings;
       setSettings(migrated.settings);
-      if (info) setStorage(info);
+      if (finalInfo) setStorage(finalInfo);
     },
     [],
   );
@@ -134,7 +136,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
       updatedAt: now,
     };
     await put('meals', meal);
+    // Logs keep a denormalised meal name for deleted meals; keep them in sync
+    // while the meal still exists so a rename is visible in past logs too.
+    const renamedEntries =
+      existing && existing.name !== meal.name
+        ? entriesRef.current
+            .filter((entry) => entry.mealId === meal.id)
+            .map((entry) => ({ ...entry, mealName: meal.name }))
+        : [];
+    if (renamedEntries.length) {
+      await putMany('entries', renamedEntries);
+    }
     setMeals((prev) => [...prev.filter((item) => item.id !== meal.id), meal].sort(byName));
+    if (renamedEntries.length) {
+      const names = new Map(renamedEntries.map((entry) => [entry.id, entry.mealName]));
+      setEntries((prev) =>
+        prev.map((entry) => (names.has(entry.id) ? { ...entry, mealName: names.get(entry.id)! } : entry)),
+      );
+    }
     void refreshStorage();
     return meal;
   }, [refreshStorage]);
@@ -146,7 +165,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [refreshStorage]);
 
   const saveEntry = useCallback(async (input: EntryInput, id?: string) => {
-    const existing = id ? entries.find((entry) => entry.id === id) : undefined;
+    const existing = id ? entriesRef.current.find((entry) => entry.id === id) : undefined;
     const meal = mealsRef.current.find((item) => item.id === input.mealId);
     if (!meal && !existing) {
       throw new Error('This meal could not be found. It may have been deleted.');
@@ -165,7 +184,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setEntries((prev) => [entry, ...prev.filter((item) => item.id !== entry.id)].sort(byDate));
     void refreshStorage();
     return entry;
-  }, [entries, refreshStorage]);
+  }, [refreshStorage]);
 
   const updateEntry = useCallback(async (id: string, patch: Partial<Entry>) => {
     const current = entriesRef.current.find((entry) => entry.id === id);

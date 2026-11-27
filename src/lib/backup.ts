@@ -1,6 +1,6 @@
 import { encryptBackupText } from './crypto';
 import { dayKey } from './format';
-import { normalizeLegacyCategory, normalizeLegacyContext } from './migrate';
+import { migrateLegacyData, normalizeLegacyCategory, normalizeLegacyContext } from './migrate';
 import type {
   BackupPayload,
   BolusKind,
@@ -127,26 +127,31 @@ function sanitizeEntry(raw: unknown, index: number): Entry | null {
   const eatenAt = asIso(data.eatenAt, new Date().toISOString());
   const twoHourValue = asNullableNumber(data.cgm2hValue);
   const fourHourValue = asNullableNumber(data.cgm4hValue);
+  const reading = (value: number | null) =>
+    value === null || value <= 0 ? null : Math.max(20, Math.min(600, Math.round(value)));
+  const extendedPct = asNullableNumber(data.extendedPct);
+  const extendedHours = asNullableNumber(data.extendedHours);
+  const preBolusMin = asNullableNumber(data.preBolusMin);
 
   return {
     id: asString(data.id) || `imported-entry-${index}`,
     mealId,
     mealName,
     eatenAt,
-    portion: Math.max(0.1, asNumber(data.portion, 1)),
+    portion: Math.max(0.1, Math.min(5, asNumber(data.portion, 1))),
     carbsG: Math.max(0, asNumber(data.carbsG)),
-    bolusUnits: Math.max(0, asNumber(data.bolusUnits)),
+    bolusUnits: Math.max(0, Math.min(60, asNumber(data.bolusUnits))),
     bolusKind: asBolusKind(data.bolusKind),
-    extendedPct: asNullableNumber(data.extendedPct),
-    extendedHours: asNullableNumber(data.extendedHours),
+    extendedPct: extendedPct === null ? null : Math.max(0, Math.min(100, extendedPct)),
+    extendedHours: extendedHours === null ? null : Math.max(0, Math.min(12, extendedHours)),
     cgm2h: asTraffic(data.cgm2h),
     cgm4h: asTraffic(data.cgm4h),
     // CGM values are always persisted in mg/dL, whatever the display unit.
-    cgm2hValue: twoHourValue === null ? null : Math.round(twoHourValue),
-    cgm4hValue: fourHourValue === null ? null : Math.round(fourHourValue),
+    cgm2hValue: reading(twoHourValue),
+    cgm4hValue: reading(fourHourValue),
     notes: asString(data.notes),
     createdAt: asIso(data.createdAt, eatenAt),
-    preBolusMin: asNullableNumber(data.preBolusMin),
+    preBolusMin: preBolusMin === null ? null : Math.max(0, Math.min(180, preBolusMin)),
     context: asContexts(data.context),
   };
 }
@@ -156,11 +161,13 @@ function sanitizeSettings(raw: unknown): Settings {
   const unit = asUnit(data.unit);
   const low = asNumber(data.targetLow, DEFAULT_SETTINGS.targetLow);
   const high = asNumber(data.targetHigh, DEFAULT_SETTINGS.targetHigh);
+  const targetHigh = Math.max(50, Math.min(400, high));
+  const targetLow = Math.max(40, Math.min(low, targetHigh - 10));
   return {
     name: asString(data.name).slice(0, 60),
     unit,
-    targetLow: Math.min(low, high - 10),
-    targetHigh: Math.max(high, low + 10),
+    targetLow,
+    targetHigh,
     onboarded: Boolean(data.onboarded),
     schemaVersion: Math.max(1, Math.floor(asNumber(data.schemaVersion, 1))),
   };
@@ -190,12 +197,14 @@ export function parseBackup(text: string): BackupPayload {
     .map((entry, index) => sanitizeEntry(entry, index))
     .filter((entry): entry is Entry => entry !== null);
 
+  const migrated = migrateLegacyData(meals, entries, settings);
+
   return {
     app: 'SokeriPlate',
     version: 1,
     exportedAt: asIso(data.exportedAt, new Date().toISOString()),
-    settings,
-    meals,
-    entries,
+    settings: migrated.settings,
+    meals: migrated.meals,
+    entries: migrated.entries,
   };
 }

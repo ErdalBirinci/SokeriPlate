@@ -1,4 +1,5 @@
 import { buildDelayHeatmap, WEEKDAY_SHORT } from '../../lib/insights';
+import { countLabel } from '../../lib/format';
 import type { Entry } from '../../lib/types';
 
 const BLOCKS = ['00', '04', '08', '12', '16', '20'];
@@ -9,7 +10,7 @@ export function DelayHeatmap({ entries }: { entries: Entry[] }) {
 
   return (
     <div className="heatmap-wrap">
-      <div className="heatmap" role="img" aria-label={`Weekly delayed-rise map, ${total} labelled logs`}>
+      <div className="heatmap" role="img" aria-label={`Weekly delayed-rise map, ${countLabel(total, 'labelled log')}`}>
         <span />
         {BLOCKS.map((hour) => (
           <span className="heatmap-hour" key={hour}>
@@ -27,7 +28,7 @@ export function DelayHeatmap({ entries }: { entries: Entry[] }) {
                 <span
                   className={`heat-cell ${tone}`}
                   key={`${day}-${hour}`}
-                  title={`${day} ${hour}:00 · ${cell.count} logs · ${cell.delayed} high`}
+                  title={`${day} ${hour}:00 · ${countLabel(cell.count, 'log')} · ${cell.delayed} delayed`}
                 />
               );
             })}
@@ -36,7 +37,7 @@ export function DelayHeatmap({ entries }: { entries: Entry[] }) {
       </div>
       <div className="heatmap-legend">
         <span>
-          <i className="heat-cell calm" /> in range
+          <i className="heat-cell calm" /> no delayed rise
         </span>
         <span>
           <i className="heat-cell low" /> few

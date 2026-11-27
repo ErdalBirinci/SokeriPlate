@@ -11,7 +11,6 @@ const legacySettings: Settings = {
   targetLow: 70,
   targetHigh: 180,
   onboarded: true,
-  schemaVersion: 1,
 };
 
 function legacyMeal(id: string, name: string, category: string): Meal {
@@ -156,9 +155,15 @@ describe('legacy storage migration', () => {
       context: ['bilinmeyen'] as unknown as MealContext[],
     });
 
-    const result = migrateLegacyData([meal], [entry], { ...legacySettings, schemaVersion: 1 });
+    const result = migrateLegacyData([meal], [entry], legacySettings);
 
     expect(result.meals[0].category).toBe('other');
     expect(result.entries[0].context).toEqual([]);
+  });
+
+  it('keeps the target range inside the supported range while migrating', () => {
+    const result = migrateLegacyData([], [], { ...legacySettings, targetLow: 500, targetHigh: 600 });
+
+    expect(result.settings).toMatchObject({ targetLow: 390, targetHigh: 400 });
   });
 });

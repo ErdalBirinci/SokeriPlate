@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import {
+  countLabel,
   formatClock,
   formatLongDate,
   formatPercent,
@@ -90,7 +91,7 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
   const pendingToday = pending.filter((item) => isSameDay(new Date(item.entry.eatenAt), now)).length;
   const summary =
     todayEntries.length > 0
-      ? `Today: ${todayEntries.length} meal logs · ${pendingToday > 0 ? `${pendingToday} ${pendingToday === 1 ? 'label' : 'labels'} waiting` : 'no labels waiting'}`
+      ? `Today: ${countLabel(todayEntries.length, 'meal log')} · ${pendingToday > 0 ? `${countLabel(pendingToday, 'label')} waiting` : 'no labels waiting'}`
       : 'No logs today yet. Your memory starts growing with the first meal.';
 
   const handleDemo = async () => {
@@ -191,7 +192,7 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
               <Icon name="clock" size={16} />
             </span>
             <div className="alert-copy">
-              <b>{pending.length} logs waiting for labels</b>
+              <b>{countLabel(pending.length, 'log')} waiting for labels</b>
               <p>Delayed rises cannot be learned without 2-hour and 4-hour labels.</p>
             </div>
             <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenCoach}>
@@ -206,7 +207,7 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
           <section className="panel">
             <div className="panel-head">
               <h2>Today</h2>
-              <span className="count">{todayEntries.length} logs</span>
+              <span className="count">{countLabel(todayEntries.length, 'log')}</span>
             </div>
             {todayEntries.length ? (
               <div className="entry-list">
@@ -378,29 +379,29 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
           <div className="stat-grid">
             <StatBlock
               label="In range in 30 days"
-              value={formatPercent(stats.greenRate)}
-              hint={`${stats.resolved} labelled logs`}
+              value={stats.resolved ? formatPercent(stats.greenRate) : '—'}
+              hint={countLabel(stats.resolved, 'labelled log')}
               icon="target"
               tone="mint"
             />
             <StatBlock
               label="Delayed rises"
               value={stats.delayedCount}
-              hint={`${stats.trackedPairs} paired logs`}
+              hint={countLabel(stats.trackedPairs, 'paired log')}
               icon="flame"
               tone="peach"
             />
             <StatBlock
               label="Average bolus"
               value={stats.avgBolus !== null ? `${stats.avgBolus.toFixed(1)} U` : '—'}
-              hint={`${stats.activeMeals} active meals`}
+              hint={countLabel(stats.activeMeals, 'active meal')}
               icon="bolt"
               tone="amber"
             />
             <StatBlock
               label="In memory"
               value={meals.length}
-              hint={`${stats.daysTracked} days logged`}
+              hint={countLabel(stats.daysTracked, 'day logged')}
               icon="book"
               tone="plain"
             />
@@ -425,8 +426,8 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
                       <b>{insight.name}</b>
                       <small>
                         {insight.trackedPairs
-                          ? `${insight.delayed}/${insight.trackedPairs} delayed · ${insight.logs} logs`
-                          : `${insight.logs} logs · waiting for 4-hour`}
+                          ? `${insight.delayed}/${insight.trackedPairs} delayed · ${countLabel(insight.logs, 'log')}`
+                          : `${countLabel(insight.logs, 'log')} · waiting for 4-hour`}
                       </small>
                     </span>
                     <Ring
@@ -435,8 +436,14 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
                       thickness={4}
                       tone={insight.riskScore >= 65 ? 'peach' : 'mint'}
                     >
-                      {Math.round(insight.successRate * 100)}
-                      <small>%</small>
+                      {insight.resolved ? (
+                        <>
+                          {Math.round(insight.successRate * 100)}
+                          <small>%</small>
+                        </>
+                      ) : (
+                        '—'
+                      )}
                     </Ring>
                   </button>
                 ))}

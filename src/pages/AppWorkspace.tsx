@@ -44,12 +44,16 @@ export function AppWorkspace() {
   const pending = useMemo(() => pendingLabels(entries), [entries]);
 
   useEffect(() => {
-    if (handledAction.current || !settings.onboarded) return;
-    if (params.get('action') === 'log') {
-      handledAction.current = true;
-      setEntryModal({});
-      navigate('/app/', { replace: true });
+    if (!settings.onboarded) return;
+    const action = params.get('action');
+    if (action !== 'log') {
+      handledAction.current = false;
+      return;
     }
+    if (handledAction.current) return;
+    handledAction.current = true;
+    setEntryModal({});
+    navigate('/app/', { replace: true });
   }, [params, settings.onboarded]);
 
   useEffect(() => {
@@ -72,7 +76,11 @@ export function AppWorkspace() {
   useEffect(() => {
     if (!settings.onboarded) return;
     const id = params.get('entry');
-    if (!id || handledEntry.current === id) return;
+    if (!id) {
+      handledEntry.current = null;
+      return;
+    }
+    if (handledEntry.current === id) return;
     if (!entries.some((entry) => entry.id === id)) return;
     handledEntry.current = id;
     setEntryModal({ id });

@@ -110,12 +110,28 @@ describe('legacy backup format', () => {
 
     expect(parsed.meals[0].category).toBe('main');
     expect(parsed.entries[0].context).toEqual(['home', 'office']);
-    expect(parsed.settings.schemaVersion).toBe(1);
+    expect(parsed.settings.schemaVersion).toBe(2);
   });
 
   it('keeps the current schema marker when restoring a new backup', () => {
     const parsed = parseBackup(buildBackupText([meal], [makeEntry(120, 210)], { ...makeSettings('mgdl'), schemaVersion: 2 }));
 
     expect(parsed.settings.schemaVersion).toBe(2);
+  });
+
+  it('moves old demo meal ids to the global catalog while restoring a legacy backup', () => {
+    const legacyPayload = {
+      app: 'SokeriPlate',
+      version: 1,
+      exportedAt: CREATED,
+      settings: { name: 'Alex', unit: 'mgdl', targetLow: 70, targetHigh: 180, onboarded: true },
+      meals: [{ ...meal, id: 'demo-meal-tavuk', name: 'Legacy tavuk' }],
+      entries: [{ ...makeEntry(120, 210), mealId: 'demo-meal-tavuk', mealName: 'Legacy tavuk' }],
+    };
+
+    const parsed = parseBackup(JSON.stringify(legacyPayload));
+
+    expect(parsed.meals[0]).toMatchObject({ id: 'demo-meal-biryani', name: 'Chicken Biryani' });
+    expect(parsed.entries[0]).toMatchObject({ mealId: 'demo-meal-biryani', mealName: 'Chicken Biryani' });
   });
 });

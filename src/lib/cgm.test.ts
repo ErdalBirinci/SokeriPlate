@@ -57,6 +57,14 @@ describe('CGM import', () => {
     expect(readings[0].mgdl).toBe(30);
   });
 
+  it('reads a headerless semicolon CSV with decimal commas', () => {
+    const readings = parseCgmFile('27.11.2026 11:00;7,8\n27.11.2026 13:00;11,6');
+
+    expect(readings).toHaveLength(2);
+    expect(readings[0].mgdl).toBe(141);
+    expect(readings[1].mgdl).toBe(209);
+  });
+
   it('matches readings to empty 2h/4h labels within 45 minutes', () => {
     const readings = parseCgmFile(
       JSON.stringify([

@@ -20,17 +20,17 @@ export function Onboarding() {
 
   const changeUnit = (next: GlucoseUnit) => {
     if (next === unit) return;
-    const lowMg = toMgdl(num(low, 70), unit);
-    const highMg = toMgdl(num(high, 180), unit);
+    const lowMg = toMgdl(num(low, fromMgdl(settings.targetLow, unit)), unit);
+    const highMg = toMgdl(num(high, fromMgdl(settings.targetHigh, unit)), unit);
     setUnit(next);
     setLow(next === 'mmol' ? fromMgdl(lowMg, 'mmol').toFixed(1) : String(Math.round(lowMg)));
     setHigh(next === 'mmol' ? fromMgdl(highMg, 'mmol').toFixed(1) : String(Math.round(highMg)));
   };
 
   const handleStart = async () => {
-    const lowMg = Math.round(toMgdl(num(low, settings.targetLow), unit));
-    const highMg = Math.round(toMgdl(num(high, settings.targetHigh), unit));
-    if (!Number.isFinite(lowMg) || !Number.isFinite(highMg) || lowMg <= 40 || highMg > 400) {
+    const lowMg = Math.round(toMgdl(num(low, fromMgdl(settings.targetLow, unit)), unit));
+    const highMg = Math.round(toMgdl(num(high, fromMgdl(settings.targetHigh, unit)), unit));
+    if (!Number.isFinite(lowMg) || !Number.isFinite(highMg) || lowMg < 40 || highMg > 400) {
       setError('The target range must be between 40–400 mg/dL (2.2–22.2 mmol/L).');
       return;
     }
