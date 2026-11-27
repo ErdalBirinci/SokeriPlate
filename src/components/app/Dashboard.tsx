@@ -348,7 +348,7 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
           <section className="panel">
             <div className="panel-head">
               <h2>Sık yediklerin</h2>
-              <button type="button" className="panel-link" onClick={() => navigate('/app?tab=yemekler')}>
+              <button type="button" className="panel-link" onClick={() => navigate('/app/?tab=yemekler')}>
                 Kütüphane
                 <Icon name="arrow" size={13} />
               </button>

@@ -19,10 +19,10 @@ import { withBase } from '../lib/paths';
 type TabKey = 'gunluk' | 'yemekler' | 'analiz' | 'ayarlar';
 
 const TABS: Array<{ key: TabKey; label: string; short: string; icon: IconName; path: string }> = [
-  { key: 'gunluk', label: 'Günlük', short: 'Günlük', icon: 'home', path: '/app' },
-  { key: 'yemekler', label: 'Yemekler', short: 'Yemekler', icon: 'book', path: '/app?tab=yemekler' },
-  { key: 'analiz', label: 'Analiz', short: 'Analiz', icon: 'chart', path: '/app?tab=analiz' },
-  { key: 'ayarlar', label: 'Ayarlar', short: 'Ayarlar', icon: 'settings', path: '/app?tab=ayarlar' },
+  { key: 'gunluk', label: 'Günlük', short: 'Günlük', icon: 'home', path: '/app/' },
+  { key: 'yemekler', label: 'Yemekler', short: 'Yemekler', icon: 'book', path: '/app/?tab=yemekler' },
+  { key: 'analiz', label: 'Analiz', short: 'Analiz', icon: 'chart', path: '/app/?tab=analiz' },
+  { key: 'ayarlar', label: 'Ayarlar', short: 'Ayarlar', icon: 'settings', path: '/app/?tab=ayarlar' },
 ];
 
 export function AppWorkspace() {
@@ -48,7 +48,7 @@ export function AppWorkspace() {
     if (params.get('action') === 'log') {
       handledAction.current = true;
       setEntryModal({});
-      navigate('/app', { replace: true });
+      navigate('/app/', { replace: true });
     }
   }, [params, settings.onboarded]);
 
@@ -79,7 +79,7 @@ export function AppWorkspace() {
     const next = new URLSearchParams(params);
     next.delete('entry');
     const query = next.toString();
-    navigate(`/app${query ? `?${query}` : ''}`, { replace: true });
+    navigate(`/app/${query ? `?${query}` : ''}`, { replace: true });
   }, [params, entries, settings.onboarded]);
 
   if (!ready) {

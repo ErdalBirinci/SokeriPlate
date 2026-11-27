@@ -20,7 +20,7 @@ function escapeIcs(value: string): string {
  * No server or push permission is involved; the phone calendar does the reminding.
  */
 export function buildReminderIcs(entry: Entry, origin: string, hours: number[] = [2, 4]): string {
-  const url = `${origin}${withBase(`/app?entry=${encodeURIComponent(entry.id)}`)}`;
+  const url = `${origin}${withBase(`/app/?entry=${encodeURIComponent(entry.id)}`)}`;
   const stamp = icsStamp(new Date());
   const events = hours.map((hour) => {
     const start = new Date(new Date(entry.eatenAt).getTime() + hour * 3_600_000);

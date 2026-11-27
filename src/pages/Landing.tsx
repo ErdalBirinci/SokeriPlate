@@ -269,7 +269,7 @@ const FOOTER_LINKS: Array<{ title: string; links: Array<{ label: string; href: s
   {
     title: 'Ürün',
     links: [
-      { label: 'Günlüğü aç', href: '/app' },
+      { label: 'Günlüğü aç', href: '/app/' },
       { label: 'Pizza Etkisi', href: '#pizza-etkisi' },
       { label: 'Özellikler', href: '#ozellikler' },
       { label: 'SSS', href: '#sss' },
@@ -280,7 +280,7 @@ const FOOTER_LINKS: Array<{ title: string; links: Array<{ label: string; href: s
     links: [
       { label: 'Yerel öncelikli', href: '#gizlilik' },
       { label: 'JSON yedeği', href: '#ozellikler' },
-      { label: 'Analiz', href: '/app?tab=analiz' },
+      { label: 'Analiz', href: '/app/?tab=analiz' },
     ],
   },
 ];
@@ -308,7 +308,7 @@ function useRevealOnScroll() {
   }, []);
 }
 
-function openApp(path = '/app') {
+function openApp(path = '/app/') {
   navigate(path);
 }
 
@@ -685,7 +685,7 @@ export function Landing() {
               <p className="section-sub">
                 Başka bir sorun varsa cevabı büyük olasılıkla uygulamanın içindeki ayarlar ve bilgi kartlarında.
               </p>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => openApp('/app?tab=ayarlar')}>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => openApp('/app/?tab=ayarlar')}>
                 Veri ve gizlilik ayarları
                 <Icon name="arrow" size={15} />
               </button>

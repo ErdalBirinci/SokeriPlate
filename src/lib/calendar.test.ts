@@ -28,7 +28,7 @@ describe('calendar reminders', () => {
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
     expect(ics).toContain('DTSTART:20261127T110000Z');
     expect(ics).toContain('DTSTART:20261127T130000Z');
-    expect(ics).toContain('https://example.test/app?entry=entry-1');
+    expect(ics).toContain('https://example.test/app/?entry=entry-1');
     expect(ics).toContain('Pizza Margherita');
   });
 
