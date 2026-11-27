@@ -6,7 +6,7 @@ import { Icon, Logo, Ring, type IconName } from '../components/ui';
 import { navigate } from '../lib/router';
 
 const NAV_LINKS = [
-  { href: '#pizza-effect', label: 'Pizza Effect' },
+  { href: '#pizza-effect', label: 'Delayed-rise tendency' },
   { href: '#how-it-works', label: 'How it works' },
   { href: '#features', label: 'Features' },
   { href: '#privacy', label: 'Privacy' },
@@ -94,8 +94,8 @@ const FEATURES: Array<{
   className: string;
 }> = [
   {
-    title: 'Pizza Effect score',
-    text: 'Combines macro load with your own 4-hour results into one 0–100 risk score. It becomes more personal as logs grow.',
+    title: 'Delayed-rise tendency',
+    text: 'Combines macro load with your own 4-hour results into one 0–100 tendency score. It becomes more personal as logs grow.',
     className: 'bento-wide',
     art: (
       <div className="bento-art bento-art-score">
@@ -112,7 +112,7 @@ const FEATURES: Array<{
   },
   {
     title: 'Delayed-rise warning',
-    text: 'Reminds you about the 3–4 hour window after a high-risk meal. Logs waiting for labels appear in the journal.',
+    text: 'Reminds you about the 3–4 hour window after a meal with a higher delayed-rise tendency. Logs waiting for labels appear in the journal.',
     className: 'bento-wide',
     art: (
       <div className="bento-art bento-art-alert">
@@ -122,7 +122,7 @@ const FEATURES: Array<{
           </span>
           <div>
             <strong>3–4 hour</strong>
-            <small>Delayed-rise risk</small>
+            <small>Delayed-rise tendency</small>
           </div>
           <span className="traffic traffic-red">
             <span className="traffic-dot" />
@@ -270,7 +270,7 @@ const FOOTER_LINKS: Array<{ title: string; links: Array<{ label: string; href: s
     title: 'Product',
     links: [
       { label: 'Open journal', href: '/app/' },
-      { label: 'Pizza Effect', href: '#pizza-effect' },
+      { label: 'Delayed-rise tendency', href: '#pizza-effect' },
       { label: 'Features', href: '#features' },
       { label: 'FAQ', href: '#faq' },
     ],
@@ -372,7 +372,7 @@ export function Landing() {
                 <Icon name="arrow" size={17} />
               </button>
               <a className="btn btn-secondary btn-lg" href="#pizza-effect">
-                How does the Pizza Effect work?
+                How does the delayed-rise tendency work?
               </a>
             </div>
 
@@ -433,7 +433,7 @@ export function Landing() {
         <section id="pizza-effect" className="section">
           <div className="container story-grid">
             <div className="story-copy reveal">
-              <span className="section-eyebrow">Pizza Effect</span>
+              <span className="section-eyebrow">Delayed-rise tendency</span>
               <h2 className="section-title">The curve that looks fine for two hours, then rises at three.</h2>
               <p className="section-sub">
                 Fat and protein slow gastric emptying. Carbs reach the gut later: just as the standard bolus wears off,

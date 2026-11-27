@@ -7,6 +7,7 @@ import {
   buildInsights,
   filterByDays,
   overallStats,
+  wilsonInterval,
 } from '../../lib/insights';
 import { useApp } from '../../state/app';
 import { EmptyState, Icon, Segmented, StatBlock } from '../ui';
@@ -101,9 +102,9 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
 
       <div className="kpi-grid">
         <StatBlock
-          label="Time in range"
+          label="Latest-label range"
           value={stats.resolved ? formatPercent(stats.greenRate) : '—'}
-          hint={countLabel(stats.resolved, 'labelled log')}
+          hint={`${countLabel(stats.resolved, 'labelled log')} · latest 2/4h label`}
           icon="target"
           tone="mint"
         />
@@ -129,6 +130,10 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
           tone="plain"
         />
       </div>
+      <p className="metric-definition">
+        “Latest-label range” uses the 4-hour label when present, otherwise the 2-hour label. It is not continuous CGM
+        time in range.
+      </p>
 
       <section className="panel heatmap-panel">
         <div className="panel-head">
@@ -160,6 +165,7 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
                     <b>
                       {insight.delayed}/{insight.trackedPairs} · {formatPercent(insight.delayedRate)}
                     </b>
+                    <Icon name="chevron" size={14} />
                   </span>
                   <span className={`rank-bar${insight.delayedRate < 0.34 ? ' low' : ''}`}>
                     <span style={{ width: `${Math.max(4, insight.delayedRate * 100)}%` }} />
@@ -177,11 +183,15 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
         <section className="panel">
           <div className="panel-head">
             <h2>Time-of-day split</h2>
-            <span className="count">time in range</span>
+            <span className="count">latest-label range</span>
           </div>
           <div className="bucket-list">
             {buckets.map((bucket) => (
-              <div className="bucket-row" key={bucket.bucket}>
+              <div
+                className="bucket-row"
+                key={bucket.bucket}
+                title={`${countLabel(bucket.logs, 'log')} · ${bucket.resolved} labelled`}
+              >
                 <span className="bucket-label">{BUCKET_LABEL[bucket.bucket].split(' · ')[0]}</span>
                 <span className="bucket-track">
                   <span
@@ -189,7 +199,10 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
                     style={{ width: `${bucket.resolved ? Math.max(3, bucket.greenRate * 100) : 0}%` }}
                   />
                 </span>
-                <span className="bucket-value">{bucket.resolved ? formatPercent(bucket.greenRate) : '—'}</span>
+                <span className="bucket-value">
+                  {bucket.resolved ? formatPercent(bucket.greenRate) : '—'}
+                  <small>{bucket.resolved ? `${bucket.resolved}/${bucket.logs}` : bucket.logs ? 'no labels' : 'no logs'}</small>
+                </span>
               </div>
             ))}
             <div className="bucket-legend">
@@ -220,7 +233,10 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
                 <div className="strategy-card" key={strategy.key}>
                   <div className="strategy-card-head">
                     <b>{strategy.label}</b>
-                    <span>{countLabel(strategy.pairs, 'pair')}</span>
+                    <span>
+                      {countLabel(strategy.pairs, 'pair')}
+                      {strategy.pairs < 5 && <em className="small-sample">small sample</em>}
+                    </span>
                   </div>
                   <div className="strategy-rate">
                     {Math.round(strategy.delayedRate * 100)}%
@@ -233,7 +249,9 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
                     />
                   </div>
                   <small className="strategy-note">
-                    {strategy.delayed} of {strategy.pairs} paired logs
+                    {strategy.delayed} of {strategy.pairs} paired logs · 95% range{' '}
+                    {formatPercent(wilsonInterval(strategy.delayed, strategy.pairs).low)}–
+                    {formatPercent(wilsonInterval(strategy.delayed, strategy.pairs).high)}
                   </small>
                 </div>
               ))}

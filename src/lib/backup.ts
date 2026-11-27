@@ -125,6 +125,37 @@ export function lastBackupAgeDays(now = Date.now()): number | null {
   return Math.floor((now - new Date(value).getTime()) / 86_400_000);
 }
 
+export interface BackupDiff {
+  meals: { added: number; updated: number; unchanged: number; removed: number };
+  entries: { added: number; updated: number; unchanged: number; removed: number };
+}
+
+/** A restore preview, so a backup never silently replaces surprising amounts of data. */
+export function diffBackup(
+  payload: BackupPayload,
+  currentMeals: Meal[],
+  currentEntries: Entry[],
+): BackupDiff {
+  const compare = <T extends { id: string }>(next: T[], current: T[]) => {
+    const currentById = new Map(current.map((item) => [item.id, item]));
+    let added = 0;
+    let updated = 0;
+    let unchanged = 0;
+    for (const item of next) {
+      const existing = currentById.get(item.id);
+      if (!existing) added += 1;
+      else if (JSON.stringify(existing) === JSON.stringify(item)) unchanged += 1;
+      else updated += 1;
+    }
+    const nextIds = new Set(next.map((item) => item.id));
+    return { added, updated, unchanged, removed: current.filter((item) => !nextIds.has(item.id)).length };
+  };
+  return {
+    meals: compare(payload.meals, currentMeals),
+    entries: compare(payload.entries, currentEntries),
+  };
+}
+
 function asString(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
 }
@@ -243,6 +274,7 @@ function sanitizeEntry(raw: unknown, index: number): Entry | null {
     createdAt: asIso(data.createdAt, eatenAt),
     preBolusMin: preBolusMin === null ? null : Math.max(0, Math.min(180, preBolusMin)),
     context: asContexts(data.context),
+    snoozedUntil: typeof data.snoozedUntil === 'string' ? asIso(data.snoozedUntil, eatenAt) : null,
   };
 }
 

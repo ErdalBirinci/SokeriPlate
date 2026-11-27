@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   formatClock,
   formatDateTime,
@@ -9,16 +9,19 @@ import {
   toDateTimeInput,
   toMgdl,
 } from '../../lib/format';
-import { mealInsight, riskLevel, RISK_LABEL } from '../../lib/insights';
+import { downloadReminder } from '../../lib/calendar';
+import { mealInsight, riskLevel, RISK_HINT, RISK_LABEL, suggestTraffic } from '../../lib/insights';
 import {
   BOLUS_LABEL,
   CONTEXT_LABEL,
+  TRAFFIC_LABEL,
   type BolusKind,
   type GlucoseUnit,
   type MealContext,
   type TrafficLight,
 } from '../../lib/types';
 import { useApp } from '../../state/app';
+import { MealCombobox } from './MealCombobox';
 import { Icon, Modal, RiskPill, TrafficPicker, toast, useConfirm } from '../ui';
 
 interface EntryModalProps {
@@ -27,6 +30,7 @@ interface EntryModalProps {
   entryId?: string;
   presetMealId?: string;
   onCreateMeal: () => void;
+  onOpenEntry?: (id: string) => void;
 }
 
 const PORTIONS = [0.5, 1, 1.5, 2];
@@ -50,7 +54,7 @@ const KIND_OPTIONS: Array<{ value: BolusKind; label: string }> = [
   { value: 'dual', label: BOLUS_LABEL.dual },
 ];
 
-export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal }: EntryModalProps) {
+export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal, onOpenEntry }: EntryModalProps) {
   const { meals, entries, saveEntry, deleteEntry, undoDelete, settings } = useApp();
   const { confirm, dialog } = useConfirm();
   const existing = entryId ? entries.find((entry) => entry.id === entryId) : undefined;
@@ -71,6 +75,8 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
   const [context, setContext] = useState<MealContext[]>([]);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const touched2h = useRef(false);
+  const touched4h = useRef(false);
 
   useEffect(() => {
     if (!open) return;
@@ -111,6 +117,8 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
     }
     setError('');
     setSaving(false);
+    touched2h.current = false;
+    touched4h.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, entryId, presetMealId]);
 
@@ -126,6 +134,35 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
   const score = meal ? mealInsight(meal, entries).riskScore : 0;
   const ageHours = existing ? hoursSince(existing.eatenAt) : 0;
   const waitingFor4h = existing && ageHours >= 4 && !existing.cgm4h;
+
+  const recentIds = useMemo(() => {
+    const seen = new Set<string>();
+    return [...entries]
+      .sort((a, b) => b.eatenAt.localeCompare(a.eatenAt))
+      .map((entry) => entry.mealId)
+      .filter((id) => {
+        if (seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      });
+  }, [entries]);
+
+  const suggestionFor = (value: string) => {
+    const numeric = num(value, Number.NaN);
+    if (!Number.isFinite(numeric) || numeric <= 0) return null;
+    return suggestTraffic(toMgdl(numeric, settings.unit), settings.targetLow, settings.targetHigh);
+  };
+  const suggestion2h = suggestionFor(value2h);
+  const suggestion4h = suggestionFor(value4h);
+
+  const similarEntry = useMemo(() => {
+    if (existing || !mealId) return null;
+    const when = new Date(eatenAt).getTime();
+    if (!Number.isFinite(when)) return null;
+    return entries
+      .filter((entry) => entry.mealId === mealId && Math.abs(new Date(entry.eatenAt).getTime() - when) <= 45 * 60_000)
+      .sort((a, b) => Math.abs(new Date(a.eatenAt).getTime() - when) - Math.abs(new Date(b.eatenAt).getTime() - when))[0] ?? null;
+  }, [entries, mealId, eatenAt, existing]);
 
   const handleSave = async () => {
     if (!meal) {
@@ -161,7 +198,7 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
     const portionValue = Math.min(5, Math.max(0.5, portion));
     setSaving(true);
     try {
-      await saveEntry(
+      const saved = await saveEntry(
         {
           mealId: meal.id,
           eatenAt: eatenDate.toISOString(),
@@ -181,7 +218,13 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
         },
         existing?.id,
       );
-      toast(existing ? 'Log updated.' : 'Meal log added.');
+      toast(existing ? 'Log updated.' : 'Meal log added.', 'ok', existing ? undefined : {
+        label: 'Add 2/4h reminder',
+        onClick: () => {
+          downloadReminder(saved);
+          toast('Calendar reminder downloaded.');
+        },
+      });
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The log could not be added.');
@@ -248,6 +291,29 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
             : 'Meal, bolus and optional 2/4-hour labels'
         }
         size="md"
+        footer={
+          <>
+            {existing ? (
+              <button type="button" className="btn btn-quiet danger-text" onClick={handleDelete}>
+                <Icon name="trash" size={15} />
+                Delete
+              </button>
+            ) : (
+              <span className="modal-foot-hint">
+                Target: {formatGlucose(settings.targetLow, settings.unit)}–
+                {formatGlucose(settings.targetHigh, settings.unit)} {glucoseUnitLabel(settings.unit)}
+              </span>
+            )}
+            <span className="modal-foot-actions">
+              <button type="button" className="btn btn-quiet" onClick={onClose} disabled={saving}>
+                Cancel
+              </button>
+              <button type="button" className="btn btn-primary" onClick={handleSave} disabled={saving}>
+                {saving ? 'Saving…' : existing ? 'Save changes' : 'Save meal'}
+              </button>
+            </span>
+          </>
+        }
       >
         {waitingFor4h && (
           <div className="alert-card alert-warm">
@@ -269,22 +335,11 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
               New meal
             </button>
           </div>
-          <select className="input" value={mealId} onChange={(event) => setMealId(event.target.value)}>
-            {!mealId && (
-              <option value="" disabled>
-                Choose a meal…
-              </option>
-            )}
-            {meals.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.emoji} {item.name} · {item.carbsG} g carbs
-              </option>
-            ))}
-          </select>
+          <MealCombobox meals={meals} value={mealId} recentIds={recentIds} onChange={setMealId} />
         </div>
 
         {macros && (
-          <div className="macro-preview">
+          <div className="macro-preview" title={RISK_HINT[riskLevel(score)]}>
             <span>
               <b>{macros.carbs} g</b> carbs
             </span>
@@ -297,15 +352,20 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
             <span>
               <b>{macros.kcal}</b> kcal
             </span>
-            <RiskPill score={score} label={`Pizza Effect: ${RISK_LABEL[riskLevel(score)]}`} />
+            <RiskPill score={score} label={`Delayed-rise tendency: ${RISK_LABEL[riskLevel(score)]}`} />
           </div>
         )}
 
         <div className="form-grid">
           <div className="field">
-            <label className="field-label" htmlFor="entry-time">
-              Meal time
-            </label>
+            <div className="field-label-row">
+              <label className="field-label" htmlFor="entry-time">
+                Meal time
+              </label>
+              <button type="button" className="mini-link" onClick={() => setEatenAt(toDateTimeInput(new Date()))}>
+                Now
+              </button>
+            </div>
             <input
               id="entry-time"
               type="datetime-local"
@@ -360,8 +420,28 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
                 ))}
               </div>
             ) : null}
+            {macros && (
+              <p className="portion-total">
+                At {portion}×: <b>{macros.carbs} g carbs</b> · {macros.kcal} kcal
+              </p>
+            )}
           </div>
         </div>
+
+        {similarEntry && (
+          <div className="inline-note inline-note-warm similar-note">
+            <Icon name="info" size={15} />
+            <span>
+              You already logged {similarEntry.mealName} at {formatClock(similarEntry.eatenAt)}. Saving will add a
+              second log.{' '}
+              {onOpenEntry && (
+                <button type="button" className="mini-link" onClick={() => onOpenEntry(similarEntry.id)}>
+                  Edit the existing log instead
+                </button>
+              )}
+            </span>
+          </div>
+        )}
 
         <div className="form-grid">
           <div className="field">
@@ -489,7 +569,10 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
               <TrafficPicker
                 label="2-hour"
                 value={cgm2h}
-                onChange={setCgm2h}
+                onChange={(value) => {
+                  touched2h.current = true;
+                  setCgm2h(value);
+                }}
                 hint={existing ? formatClock(existing.eatenAt) : undefined}
               />
               <div className="value-row">
@@ -501,16 +584,36 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
                   min={0}
                   step={settings.unit === 'mmol' ? 0.1 : 1}
                   value={value2h}
-                  onChange={(event) => setValue2h(event.target.value)}
+                  onChange={(event) => {
+                    setValue2h(event.target.value);
+                    if (!touched2h.current) {
+                      const numeric = num(event.target.value, Number.NaN);
+                      setCgm2h(
+                        Number.isFinite(numeric) && numeric > 0
+                          ? suggestTraffic(toMgdl(numeric, settings.unit), settings.targetLow, settings.targetHigh)
+                          : null,
+                      );
+                    }
+                  }}
                 />
                 <span>{glucoseUnitLabel(settings.unit)}</span>
               </div>
+              <span className="traffic-suggestion">
+                {cgm2h
+                  ? `Label: ${TRAFFIC_LABEL[cgm2h]}`
+                  : suggestion2h
+                    ? `Suggested: ${TRAFFIC_LABEL[suggestion2h]} — change it if needed`
+                    : 'No reading yet; you can leave this blank.'}
+              </span>
             </div>
             <div className="traffic-pair-item">
               <TrafficPicker
                 label="4-hour"
                 value={cgm4h}
-                onChange={setCgm4h}
+                onChange={(value) => {
+                  touched4h.current = true;
+                  setCgm4h(value);
+                }}
                 hint={waitingFor4h ? 'label it now' : undefined}
               />
               <div className="value-row">
@@ -522,10 +625,27 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
                   min={0}
                   step={settings.unit === 'mmol' ? 0.1 : 1}
                   value={value4h}
-                  onChange={(event) => setValue4h(event.target.value)}
+                  onChange={(event) => {
+                    setValue4h(event.target.value);
+                    if (!touched4h.current) {
+                      const numeric = num(event.target.value, Number.NaN);
+                      setCgm4h(
+                        Number.isFinite(numeric) && numeric > 0
+                          ? suggestTraffic(toMgdl(numeric, settings.unit), settings.targetLow, settings.targetHigh)
+                          : null,
+                      );
+                    }
+                  }}
                 />
                 <span>{glucoseUnitLabel(settings.unit)}</span>
               </div>
+              <span className="traffic-suggestion">
+                {cgm4h
+                  ? `Label: ${TRAFFIC_LABEL[cgm4h]}`
+                  : suggestion4h
+                    ? `Suggested: ${TRAFFIC_LABEL[suggestion4h]} — change it if needed`
+                    : 'No reading yet; you can leave this blank.'}
+              </span>
             </div>
           </div>
         </div>
@@ -555,28 +675,6 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
             {error}
           </p>
         )}
-
-        <div className="modal-actions-row">
-          {existing ? (
-            <button type="button" className="btn btn-quiet danger-text" onClick={handleDelete}>
-              <Icon name="trash" size={15} />
-              Delete
-            </button>
-          ) : (
-            <span className="action-hint">
-              Your target range: {formatGlucose(settings.targetLow, settings.unit)}–
-              {formatGlucose(settings.targetHigh, settings.unit)} {glucoseUnitLabel(settings.unit)}
-            </span>
-          )}
-          <div className="action-group">
-            <button type="button" className="btn btn-quiet" onClick={onClose} disabled={saving}>
-              Cancel
-            </button>
-            <button type="button" className="btn btn-primary" onClick={handleSave} disabled={saving}>
-              {saving ? 'Saving…' : existing ? 'Save changes' : 'Save meal'}
-            </button>
-          </div>
-        </div>
 
         {existing && (
           <p className="entry-footnote">

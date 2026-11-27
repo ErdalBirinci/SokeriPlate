@@ -6,6 +6,9 @@ import {
   contextStats,
   hasDelayedRise,
   mealInsight,
+  pendingLabels,
+  suggestTraffic,
+  wilsonInterval,
 } from './insights';
 import type { Entry, Meal, TrafficLight } from './types';
 
@@ -24,7 +27,7 @@ const meal: Meal = {
   updatedAt: '2026-11-01T10:00:00.000Z',
 };
 
-function entry(index: number, cgm2h: TrafficLight, cgm4h: TrafficLight): Entry {
+function entry(index: number, cgm2h: TrafficLight | null, cgm4h: TrafficLight | null): Entry {
   return {
     id: `entry-${index}`,
     mealId: meal.id,
@@ -133,5 +136,35 @@ describe('portion and strategy memory', () => {
 
     expect(stats).toHaveLength(1);
     expect(stats[0]).toMatchObject({ key: 'out', pairs: 2, delayed: 2 });
+  });
+});
+
+describe('descriptive traffic suggestions', () => {
+  it('suggests from the target range and keeps a clear override path', () => {
+    expect(suggestTraffic(110, 70, 180)).toBe('green');
+    expect(suggestTraffic(60, 70, 180)).toBe('yellow');
+    expect(suggestTraffic(45, 70, 180)).toBe('red');
+    expect(suggestTraffic(200, 70, 180)).toBe('yellow');
+    expect(suggestTraffic(240, 70, 180)).toBe('red');
+  });
+
+  it('shows a wide interval for a very small sample', () => {
+    const interval = wilsonInterval(1, 2);
+
+    expect(interval.low).toBeLessThan(0.2);
+    expect(interval.high).toBeGreaterThan(0.8);
+  });
+
+  it('hides a snoozed pending label until its time has passed', () => {
+    const now = Date.parse('2026-11-27T18:00:00.000Z');
+    const snoozed = {
+      ...entry(1, 'green', 'red'),
+      eatenAt: new Date(now - 3 * 3_600_000).toISOString(),
+      cgm4h: null,
+      snoozedUntil: new Date(now + 30 * 60_000).toISOString(),
+    };
+
+    expect(pendingLabels([snoozed], now)).toHaveLength(0);
+    expect(pendingLabels([snoozed], now + 61 * 60_000)).toHaveLength(1);
   });
 });

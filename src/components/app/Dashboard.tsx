@@ -16,6 +16,7 @@ import {
   type MealInsight,
 } from '../../lib/insights';
 import { BOLUS_LABEL } from '../../lib/types';
+import { lastBackupAgeDays } from '../../lib/backup';
 import { navigate } from '../../lib/router';
 import { useApp } from '../../state/app';
 import {
@@ -77,23 +78,16 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
       .slice(0, 4);
   }, [meals, entries]);
 
-  const weekEntries = useMemo(
-    () => entries.filter((entry) => new Date(entry.eatenAt).getTime() >= now.getTime() - 7 * 86_400_000),
-    [entries, now],
-  );
-  const weekTagged = weekEntries.filter((entry) => entry.cgm2h || entry.cgm4h).length;
-  const weekPairs = weekEntries.filter((entry) => entry.cgm2h && entry.cgm4h).length;
-  const ritual = [
-    { key: 'logs', label: '3 meal logs', value: `${Math.min(weekEntries.length, 3)}/3`, done: weekEntries.length >= 3 },
-    { key: 'tagged', label: '3 labelled logs', value: `${Math.min(weekTagged, 3)}/3`, done: weekTagged >= 3 },
-    { key: 'pairs', label: '2 label pairs', value: `${Math.min(weekPairs, 2)}/2`, done: weekPairs >= 2 },
-  ];
-
   const pendingToday = pending.filter((item) => isSameDay(new Date(item.entry.eatenAt), now)).length;
   const summary =
     todayEntries.length > 0
       ? `Today: ${countLabel(todayEntries.length, 'meal log')} · ${pendingToday > 0 ? `${countLabel(pendingToday, 'label')} waiting` : 'no labels waiting'}`
-      : 'No logs today yet. Your memory starts growing with the first meal.';
+      : entries.length > 0
+        ? 'No logs today yet. Your saved history is safe; add a meal when you eat.'
+        : 'No logs today yet. Your memory starts growing with the first meal.';
+
+  const backupAge = lastBackupAgeDays();
+  const backupFresh = backupAge !== null && backupAge <= 7;
 
   const handleDemo = async () => {
     try {
@@ -260,39 +254,6 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
             )}
           </section>
 
-          <section className="panel ritual-panel">
-            <div className="panel-head">
-              <h2>Weekly ritual</h2>
-              <span className="count">last 7 days</span>
-            </div>
-            <div className="ritual-list">
-              {ritual.map((item) => (
-                <div className={`ritual-item${item.done ? ' is-done' : ''}`} key={item.key}>
-                  <span className="ritual-check" aria-hidden="true">
-                    {item.done ? <Icon name="check" size={12} /> : ''}
-                  </span>
-                  <b>{item.label}</b>
-                  <small>{item.value}</small>
-                </div>
-              ))}
-            </div>
-            <div className="ritual-foot">
-              <span>
-                {ritual.every((item) => item.done)
-                  ? 'This week’s ritual is complete. The pattern keeps growing.'
-                  : 'Small, regular logs teach you more than one perfect day.'}
-              </span>
-              <button
-                type="button"
-                className="panel-link"
-                onClick={pending.length ? onOpenCoach : () => onLog()}
-              >
-                {pending.length ? 'Fill the gaps' : 'New meal'}
-                <Icon name="arrow" size={13} />
-              </button>
-            </div>
-          </section>
-
           <section className="panel">
             <div className="panel-head">
               <h2>Waiting for follow-up</h2>
@@ -404,16 +365,37 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
             <StatBlock
               label="In memory"
               value={meals.length}
-              hint={countLabel(stats.daysTracked, 'day logged')}
+              hint={`${countLabel(stats.daysTracked, 'day')} logged`}
               icon="book"
               tone="plain"
             />
           </div>
 
+          <button
+            type="button"
+            className={`panel backup-nudge${backupFresh ? ' is-fresh' : ' is-stale'}`}
+            onClick={() => navigate('/app/?tab=settings')}
+          >
+            <span className="backup-nudge-icon">
+              <Icon name={backupFresh ? 'shield' : 'alert'} size={16} />
+            </span>
+            <span>
+              <b>{backupFresh ? 'Backup is fresh' : 'Your data has one copy'}</b>
+              <small>
+                {backupFresh
+                  ? `Last backup ${backupAge === 0 ? 'today' : `${backupAge} day${backupAge === 1 ? '' : 's'} ago`}.`
+                  : backupAge === null
+                    ? 'Make an encrypted backup before this browser is your only copy.'
+                    : `Last backup ${backupAge} days ago. Refresh it in Settings.`}
+              </small>
+            </span>
+            <Icon name="arrow" size={14} />
+          </button>
+
           <section className="panel">
             <div className="panel-head">
               <h2>Memory</h2>
-              <span className="count">by risk</span>
+              <span className="count">by tendency</span>
             </div>
             {topMemory.length ? (
               <div className="memory-list">

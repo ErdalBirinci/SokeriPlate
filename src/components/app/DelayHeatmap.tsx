@@ -10,7 +10,7 @@ export function DelayHeatmap({ entries }: { entries: Entry[] }) {
 
   return (
     <div className="heatmap-wrap">
-      <div className="heatmap" role="img" aria-label={`Weekly delayed-rise map, ${countLabel(total, 'labelled log')}`}>
+      <div className="heatmap" role="group" aria-label={`Weekly delayed-rise map, ${countLabel(total, 'labelled log')}`}>
         <span />
         {BLOCKS.map((hour) => (
           <span className="heatmap-hour" key={hour}>
@@ -28,6 +28,10 @@ export function DelayHeatmap({ entries }: { entries: Entry[] }) {
                 <span
                   className={`heat-cell ${tone}`}
                   key={`${day}-${hour}`}
+                  role="img"
+                  tabIndex={cell.count ? 0 : -1}
+                  aria-label={`${day} ${hour}:00–${String(Number(hour) + 4).padStart(2, '0')}:00, ${countLabel(cell.count, 'log')}, ${cell.delayed} with a delayed rise`}
+                  data-tip={`${day} ${hour}:00 · ${countLabel(cell.count, 'log')} · ${cell.delayed} delayed`}
                   title={`${day} ${hour}:00 · ${countLabel(cell.count, 'log')} · ${cell.delayed} delayed`}
                 />
               );
@@ -48,8 +52,11 @@ export function DelayHeatmap({ entries }: { entries: Entry[] }) {
         <span>
           <i className="heat-cell high" /> many
         </span>
-        <span className="heatmap-total">{total} labelled logs</span>
+        <span className="heatmap-total">{total} labelled logs · hover or focus a cell for counts</span>
       </div>
+      <p className="heatmap-definition">
+        Delayed rise = the 2-hour label is not red and the 4-hour label is not green. The map shows your own logs only.
+      </p>
       {total === 0 && (
         <p className="muted-line">Your weekly pattern appears here as 4-hour labels come in.</p>
       )}

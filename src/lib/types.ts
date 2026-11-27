@@ -61,6 +61,8 @@ export interface Entry {
   /** Optional context, added in v1.1; older backups simply omit it. */
   preBolusMin?: number | null;
   context?: MealContext[];
+  /** A temporary reminder pause; the log stays in the journal. */
+  snoozedUntil?: string | null;
 }
 
 export interface Settings {

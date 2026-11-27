@@ -112,7 +112,7 @@ export function CgmImportWizard({ open, fileName, text, onClose }: CgmImportWiza
     <Modal
       open={open}
       onClose={onClose}
-      title="CGM import"
+      title="Import 2/4-hour CGM labels"
       subtitle={fileName ? `${fileName} · review before applying` : 'Review before applying'}
       size="lg"
     >

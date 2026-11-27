@@ -9,7 +9,7 @@ const STEPS = [
   {
     hour: '2',
     title: 'Add the first label',
-    text: 'Mark the result two hours after the meal. Add the number too if you want the CGM bridge to match it later.',
+    text: 'Mark the result two hours after the meal. Add the number too if you want the CGM label import to match it later.',
   },
   {
     hour: '4',
@@ -17,9 +17,9 @@ const STEPS = [
     text: 'Add the second label four hours later. If the 2-hour is good and the 4-hour is high, it is stored as a delayed rise.',
   },
   {
-    hour: 'DNA',
+    hour: '∞',
     title: 'See your own pattern',
-    text: 'As labels build up, meal cards show confidence, and analytics unlock the weekly map and meal DNA.',
+    text: 'As labels build up, meal cards show confidence, and analytics unlock the weekly map and your own meal patterns.',
   },
 ];
 

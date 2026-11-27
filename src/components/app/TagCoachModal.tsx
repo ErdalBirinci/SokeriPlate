@@ -22,6 +22,15 @@ export function TagCoachModal({ open, onClose }: { open: boolean; onClose: () =>
     }
   };
 
+  const snooze = async (id: string) => {
+    try {
+      await updateEntry(id, { snoozedUntil: new Date(Date.now() + 60 * 60_000).toISOString() });
+      toast('Reminder snoozed for one hour.');
+    } catch {
+      toast('The reminder could not be snoozed.', 'error');
+    }
+  };
+
   return (
     <Modal
       open={open}
@@ -86,20 +95,25 @@ export function TagCoachModal({ open, onClose }: { open: boolean; onClose: () =>
 
               <div className="coach-foot">
                 <span>Labels save instantly.</span>
-                <button
-                  type="button"
-                  className="panel-link"
-                  onClick={() => {
-                    downloadReminder(
-                      entry,
-                      needs.map((need) => (need === '2h' ? 2 : 4)),
-                    );
-                    toast('Calendar file downloaded.');
-                  }}
-                >
-                  <Icon name="calendar" size={14} />
-                  Add to calendar
-                </button>
+                <span className="coach-foot-actions">
+                  <button type="button" className="mini-link" onClick={() => void snooze(entry.id)}>
+                    Snooze 1h
+                  </button>
+                  <button
+                    type="button"
+                    className="panel-link"
+                    onClick={() => {
+                      downloadReminder(
+                        entry,
+                        needs.map((need) => (need === '2h' ? 2 : 4)),
+                      );
+                      toast('Calendar file downloaded.');
+                    }}
+                  >
+                    <Icon name="calendar" size={14} />
+                    Add to calendar
+                  </button>
+                </span>
               </div>
             </article>
           ))}

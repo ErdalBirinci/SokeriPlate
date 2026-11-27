@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildBackupText, parseBackup } from './backup';
+import { buildBackupText, diffBackup, parseBackup } from './backup';
 import { decryptBackupText, encryptBackupText } from './crypto';
 import type { Entry, GlucoseUnit, Meal, Settings } from './types';
 
@@ -137,6 +137,27 @@ describe('legacy backup format', () => {
 });
 
 describe('backup safety', () => {
+  it('previews exactly what a restore will add, change and remove', () => {
+    const changedMeal = { ...meal, name: 'Changed Meal' };
+    const currentEntry = makeEntry(120, 210);
+    const nextEntry = { ...currentEntry, id: 'entry-other' };
+    const diff = diffBackup(
+      {
+        app: 'SokeriPlate',
+        version: 1,
+        exportedAt: CREATED,
+        settings: makeSettings('mgdl'),
+        meals: [changedMeal],
+        entries: [nextEntry],
+      },
+      [meal],
+      [currentEntry],
+    );
+
+    expect(diff.meals).toMatchObject({ added: 0, updated: 1, unchanged: 0, removed: 0 });
+    expect(diff.entries).toMatchObject({ added: 1, updated: 0, unchanged: 0, removed: 1 });
+  });
+
   it('preserves portion presets through a backup', () => {
     const withVariants = {
       ...meal,

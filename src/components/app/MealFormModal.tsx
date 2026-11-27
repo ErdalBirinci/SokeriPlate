@@ -364,7 +364,7 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
       </div>
 
       <div className="macro-preview macro-preview-score">
-        <RiskPill score={score} label={`Pizza Effect: ${RISK_LABEL[riskLevel(score)]}`} />
+        <RiskPill score={score} label={`Delayed-rise tendency: ${RISK_LABEL[riskLevel(score)]}`} />
         <span>
           <b>{kcal}</b> kcal
         </span>

@@ -345,9 +345,17 @@ const TRAFFIC_SHORT: Record<TrafficLight, string> = {
   red: 'Red',
 };
 
-export function TrafficChip({ value, muted = false }: { value: TrafficLight | null; muted?: boolean }) {
+export function TrafficChip({
+  value,
+  muted = false,
+  emptyLabel,
+}: {
+  value: TrafficLight | null;
+  muted?: boolean;
+  emptyLabel?: string;
+}) {
   if (!value) {
-    return <span className="traffic traffic-empty">{muted ? 'No label' : 'Waiting'}</span>;
+    return <span className="traffic traffic-empty">{emptyLabel ?? (muted ? 'No label' : 'Waiting')}</span>;
   }
   return (
     <span className={`traffic traffic-${value}`}>

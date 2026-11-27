@@ -23,6 +23,12 @@ import {
 import { uid } from '../lib/format';
 import { migrateLegacyData } from '../lib/migrate';
 import { buildDemoData } from '../lib/seed';
+import {
+  hasAppLock,
+  removeAppLock,
+  setAppLock,
+  verifyAppLock,
+} from '../lib/lock';
 import type { BackupPayload, Entry, EntryInput, ImportMode, Meal, MealInput, Settings } from '../lib/types';
 import { DEFAULT_SETTINGS } from '../lib/types';
 
@@ -45,6 +51,12 @@ interface AppContextValue {
   deleteEntry: (id: string) => Promise<void>;
   undoDelete: () => Promise<void>;
   canUndo: boolean;
+  locked: boolean;
+  lockEnabled: boolean;
+  unlockApp: (passcode: string) => Promise<boolean>;
+  lockApp: () => void;
+  enableAppLock: (passcode: string) => Promise<void>;
+  disableAppLock: () => void;
   updateSettings: (patch: Partial<Settings>) => Promise<void>;
   loadDemo: () => Promise<void>;
   clearData: () => Promise<void>;
@@ -67,6 +79,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [storage, setStorage] = useState<StorageInfo>({ usage: 0, quota: 0, persisted: false });
   const [attempt, setAttempt] = useState(0);
   const [canUndo, setCanUndo] = useState(false);
+  const [lockEnabled, setLockEnabled] = useState(() => hasAppLock());
+  const [locked, setLocked] = useState(lockEnabled);
   const lastDeleted = useRef<{ kind: 'meal'; item: Meal } | { kind: 'entry'; item: Entry } | null>(null);
 
   const settingsRef = useRef(settings);
@@ -273,6 +287,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
 
+  const unlockApp = useCallback(async (passcode: string) => {
+    const ok = await verifyAppLock(passcode);
+    if (ok) setLocked(false);
+    return ok;
+  }, []);
+
+  const lockApp = useCallback(() => {
+    if (lockEnabled) setLocked(true);
+  }, [lockEnabled]);
+
+  const enableAppLock = useCallback(async (passcode: string) => {
+    await setAppLock(passcode);
+    setLockEnabled(true);
+    setLocked(false);
+  }, []);
+
+  const disableAppLock = useCallback(() => {
+    removeAppLock();
+    setLockEnabled(false);
+    setLocked(false);
+  }, []);
+
   const value = useMemo<AppContextValue>(
     () => ({
       ready,
@@ -288,6 +324,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deleteEntry,
       undoDelete,
       canUndo,
+      locked,
+      lockEnabled,
+      unlockApp,
+      lockApp,
+      enableAppLock,
+      disableAppLock,
       updateSettings,
       loadDemo,
       clearData,
@@ -309,6 +351,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deleteEntry,
       undoDelete,
       canUndo,
+      locked,
+      lockEnabled,
+      unlockApp,
+      lockApp,
+      enableAppLock,
+      disableAppLock,
       updateSettings,
       loadDemo,
       clearData,

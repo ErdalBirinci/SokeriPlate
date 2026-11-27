@@ -136,7 +136,7 @@ export function AppMock() {
             <div className="ams-memory">
               <div className="ams-memory-head">
                 <b>Memory</b>
-                <small>highest risk</small>
+                <small>most delayed</small>
               </div>
               <div className="ams-memory-row">
                 <span>🍕</span>

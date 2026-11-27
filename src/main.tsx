@@ -7,6 +7,7 @@ import './styles/base.css';
 import './styles/landing.css';
 import './styles/app.css';
 import './styles/features.css';
+import './styles/polish.css';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { registerServiceWorker } from './lib/pwa';

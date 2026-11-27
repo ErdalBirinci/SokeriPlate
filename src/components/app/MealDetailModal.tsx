@@ -110,12 +110,33 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
         title={meal.name}
         subtitle={`${CATEGORY_LABEL[meal.category] ?? 'Other'} · ${meal.portionLabel}`}
         size="lg"
+        footer={
+          <>
+            <button type="button" className="btn btn-quiet danger-text" onClick={handleDelete}>
+              <Icon name="trash" size={15} />
+              Delete meal
+            </button>
+            <span className="modal-foot-actions">
+              <button type="button" className="btn btn-quiet" onClick={() => onEdit(meal.id)}>
+                <Icon name="edit" size={15} />
+                Edit
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={onClose}>
+                Close
+              </button>
+              <button type="button" className="btn btn-primary" onClick={() => onLog(meal.id)}>
+                <Icon name="plus" size={15} />
+                Add to log
+              </button>
+            </span>
+          </>
+        }
       >
         <div className="meal-hero">
           <span className="meal-hero-emoji">{meal.emoji}</span>
           <div className="meal-hero-copy">
             <div className="meal-hero-tags">
-              <RiskPill score={insight.riskScore} label={`${RISK_LABEL[riskLevel(insight.riskScore)]} risk`} />
+              <RiskPill score={insight.riskScore} label={RISK_LABEL[riskLevel(insight.riskScore)]} />
               <span className={`confidence-tag confidence-${insight.confidence}`} title={CONFIDENCE_HINT[insight.confidence]}>
                 {CONFIDENCE_LABEL[insight.confidence]}
               </span>
@@ -124,10 +145,6 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
             </div>
             <p>{meal.notes || 'No notes yet. Adding portion and cooking details strengthens the memory.'}</p>
           </div>
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => onLog(meal.id)}>
-            <Icon name="plus" size={15} />
-            Add to log
-          </button>
         </div>
 
         <div className="macro-strip">
@@ -151,7 +168,7 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
 
         <div className="stat-row-3">
           <div className="mini-stat">
-            <span>Latest-label success</span>
+            <span>Latest label in range</span>
             <b>{insight.resolved ? formatPercent(insight.successRate) : '—'}</b>
             <small>{insight.resolved ? `${insight.green}/${insight.resolved} in range` : 'no labels yet'}</small>
           </div>
@@ -183,12 +200,12 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
               </small>
             </div>
             <div>
-              <span>Pizza Effect at that portion</span>
+              <span>Delayed-rise tendency</span>
               <RiskPill
                 score={insight.portionScore}
                 label={`${RISK_LABEL[riskLevel(insight.portionScore)]} · ${insight.portionScore}/100`}
               />
-              <small>Macro estimate, adjusted to how much you usually eat.</small>
+              <small>Macro estimate at your usual portion; not a diagnosis or dose advice.</small>
             </div>
           </div>
           {insight.portionEffect && (
@@ -217,7 +234,7 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
         {dna.length > 0 && (
           <div className="panel inset-panel">
             <div className="panel-head">
-              <h2>Meal DNA</h2>
+              <h2>Pre-bolus context</h2>
               <span className="count">pre-bolus context</span>
             </div>
             <div className="dna-list">
@@ -319,8 +336,8 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
               )}
             </Ring>
             <div>
-              <span>Time in range</span>
-              <b>{insight.resolved ? 'Based on latest labels' : 'Waiting for data'}</b>
+              <span>Latest-label range</span>
+              <b>{insight.resolved ? `${insight.green}/${insight.resolved} latest labels in range` : 'Waiting for data'}</b>
             </div>
           </div>
           <div className="memory-fact">
@@ -390,21 +407,6 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
           )}
         </div>
 
-        <div className="modal-actions-row modal-actions-split">
-          <button type="button" className="btn btn-quiet danger-text" onClick={handleDelete}>
-            <Icon name="trash" size={15} />
-            Delete meal
-          </button>
-          <div className="action-group">
-            <button type="button" className="btn btn-quiet" onClick={() => onEdit(meal.id)}>
-              <Icon name="edit" size={15} />
-              Edit
-            </button>
-            <button type="button" className="btn btn-secondary" onClick={onClose}>
-              Close
-            </button>
-          </div>
-        </div>
       </Modal>
       {dialog}
     </>

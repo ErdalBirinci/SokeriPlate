@@ -6,6 +6,7 @@ import { MealDetailModal } from '../components/app/MealDetailModal';
 import { MealFormModal } from '../components/app/MealFormModal';
 import { FourHourGuide } from '../components/app/FourHourGuide';
 import { HistoryView } from '../components/app/HistoryView';
+import { LockScreen } from '../components/app/LockScreen';
 import { MealLibrary } from '../components/app/MealLibrary';
 import { Onboarding } from '../components/app/Onboarding';
 import { SettingsView } from '../components/app/SettingsView';
@@ -28,7 +29,7 @@ const TABS: Array<{ key: TabKey; label: string; short: string; icon: IconName; p
 ];
 
 export function AppWorkspace() {
-  const { ready, error, settings, meals, entries, storage, retry } = useApp();
+  const { ready, error, settings, meals, entries, storage, retry, locked, unlockApp } = useApp();
   const location = useLocation();
   const params = useSearchParams(location);
   const online = useOnline();
@@ -125,6 +126,10 @@ export function AppWorkspace() {
         </div>
       </div>
     );
+  }
+
+  if (locked) {
+    return <LockScreen onUnlock={unlockApp} />;
   }
 
   if (!settings.onboarded) {
@@ -261,6 +266,7 @@ export function AppWorkspace() {
         entryId={entryModal?.id}
         presetMealId={entryModal?.mealId}
         onClose={() => setEntryModal(null)}
+        onOpenEntry={(id) => setEntryModal({ id })}
         onCreateMeal={() => {
           setEntryModal(null);
           openMealForm();

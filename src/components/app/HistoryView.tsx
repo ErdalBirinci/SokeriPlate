@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { downloadEntriesCsv } from '../../lib/export';
 import {
   countLabel,
@@ -8,6 +8,7 @@ import {
   relativeDay,
 } from '../../lib/format';
 import { hasDelayedRise, latestStatus } from '../../lib/insights';
+import { navigate, useLocation, useSearchParams } from '../../lib/router';
 import {
   BOLUS_LABEL,
   CONTEXT_LABEL,
@@ -54,11 +55,38 @@ function rowTone(entry: Entry): TrafficLight | null {
 
 export function HistoryView({ onOpenEntry, onLog }: HistoryViewProps) {
   const { entries, meals } = useApp();
-  const [query, setQuery] = useState('');
-  const [range, setRange] = useState<RangeKey>('30');
-  const [status, setStatus] = useState<StatusKey>('all');
-  const [mealId, setMealId] = useState('all');
-  const [oldestFirst, setOldestFirst] = useState(false);
+  const location = useLocation();
+  const params = useSearchParams(location);
+  const query = params.get('q') ?? '';
+  const range = (RANGE_OPTIONS.some((item) => item.key === params.get('range'))
+    ? params.get('range')
+    : '30') as RangeKey;
+  const status = (STATUS_OPTIONS.some((item) => item.key === params.get('status'))
+    ? params.get('status')
+    : 'all') as StatusKey;
+  const activeMeals = useMemo(
+    () => meals.filter((meal) => entries.some((entry) => entry.mealId === meal.id)),
+    [meals, entries],
+  );
+  const requestedMeal = params.get('meal');
+  const mealId = requestedMeal && activeMeals.some((meal) => meal.id === requestedMeal) ? requestedMeal : 'all';
+  const oldestFirst = params.get('sort') === 'oldest';
+
+  const setFilter = (key: string, value: string | null) => {
+    const next = new URLSearchParams(params);
+    next.set('tab', 'history');
+    const isDefault =
+      !value ||
+      (key === 'range' && value === '30') ||
+      (key === 'status' && value === 'all') ||
+      (key === 'meal' && value === 'all');
+    if (isDefault) {
+      next.delete(key);
+    } else {
+      next.set(key, value);
+    }
+    navigate(`/app/?${next.toString()}`, { replace: true });
+  };
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase('en-US');
@@ -88,15 +116,10 @@ export function HistoryView({ onOpenEntry, onLog }: HistoryViewProps) {
     return [...map.entries()];
   }, [filtered]);
 
-  const activeMeals = meals.filter((meal) => entries.some((entry) => entry.mealId === meal.id));
   const hasFilters = query || range !== '30' || status !== 'all' || mealId !== 'all' || oldestFirst;
 
   const reset = () => {
-    setQuery('');
-    setRange('30');
-    setStatus('all');
-    setMealId('all');
-    setOldestFirst(false);
+    navigate('/app/?tab=history', { replace: true });
   };
 
   return (
@@ -120,10 +143,6 @@ export function HistoryView({ onOpenEntry, onLog }: HistoryViewProps) {
             <Icon name="download" size={15} />
             Export CSV
           </button>
-          <button type="button" className="btn btn-primary" onClick={onLog}>
-            <Icon name="plus" size={15} />
-            Log a meal
-          </button>
         </div>
       </div>
 
@@ -133,16 +152,16 @@ export function HistoryView({ onOpenEntry, onLog }: HistoryViewProps) {
           <input
             className="input"
             type="search"
-            placeholder="Search meal, note or context…"
+            placeholder="Search meals or notes…"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => setFilter('q', event.target.value || null)}
             aria-label="Search history"
           />
         </div>
         <select
           className="input"
           value={mealId}
-          onChange={(event) => setMealId(event.target.value)}
+          onChange={(event) => setFilter('meal', event.target.value)}
           aria-label="Filter by meal"
         >
           <option value="all">All meals</option>
@@ -155,7 +174,7 @@ export function HistoryView({ onOpenEntry, onLog }: HistoryViewProps) {
         <select
           className="input"
           value={range}
-          onChange={(event) => setRange(event.target.value as RangeKey)}
+          onChange={(event) => setFilter('range', event.target.value)}
           aria-label="Date range"
         >
           {RANGE_OPTIONS.map((item) => (
@@ -167,7 +186,7 @@ export function HistoryView({ onOpenEntry, onLog }: HistoryViewProps) {
         <select
           className="input"
           value={status}
-          onChange={(event) => setStatus(event.target.value as StatusKey)}
+          onChange={(event) => setFilter('status', event.target.value)}
           aria-label="Label status"
         >
           {STATUS_OPTIONS.map((item) => (
@@ -179,7 +198,7 @@ export function HistoryView({ onOpenEntry, onLog }: HistoryViewProps) {
         <button
           type="button"
           className={`btn btn-quiet btn-sm history-sort${oldestFirst ? ' is-active' : ''}`}
-          onClick={() => setOldestFirst((value) => !value)}
+          onClick={() => setFilter('sort', oldestFirst ? null : 'oldest')}
         >
           <Icon name="clock" size={14} />
           {oldestFirst ? 'Oldest first' : 'Newest first'}
@@ -255,11 +274,14 @@ export function HistoryView({ onOpenEntry, onLog }: HistoryViewProps) {
                           )}
                         </span>
                         <span className="history-entry-labels">
-                          <TrafficChip value={entry.cgm2h} />
-                          <TrafficChip value={entry.cgm4h} />
-                          {(!entry.cgm2h || !entry.cgm4h) && (
-                            <span className="history-waiting">Label due</span>
-                          )}
+                          <span className="history-label-pair">
+                            <span className="history-label-key">2h</span>
+                            <TrafficChip value={entry.cgm2h} emptyLabel="Missing" />
+                          </span>
+                          <span className="history-label-pair">
+                            <span className="history-label-key">4h</span>
+                            <TrafficChip value={entry.cgm4h} emptyLabel="Missing" />
+                          </span>
                         </span>
                         {tone && <i className={`history-tone history-tone-${tone}`} aria-hidden="true" />}
                         <Icon name="chevron" size={15} />

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  diffBackup,
   downloadBackup,
   downloadEncryptedBackup,
   getLastBackupAt,
@@ -36,6 +37,10 @@ export function SettingsView() {
     clearData,
     importBackup,
     reloadStorage,
+    lockEnabled,
+    lockApp,
+    enableAppLock,
+    disableAppLock,
   } = useApp();
   const { confirm, dialog } = useConfirm();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -61,6 +66,10 @@ export function SettingsView() {
   const [reportOpen, setReportOpen] = useState(false);
   const [cgmFile, setCgmFile] = useState<{ name: string; text: string } | null>(null);
   const [lastBackup, setLastBackup] = useState<string | null>(null);
+  const [lockPass, setLockPass] = useState('');
+  const [lockConfirm, setLockConfirm] = useState('');
+  const [lockError, setLockError] = useState('');
+  const [lockBusy, setLockBusy] = useState(false);
 
   useEffect(() => {
     setName(settings.name);
@@ -211,16 +220,6 @@ export function SettingsView() {
       danger: false,
     });
     if (!ok) return;
-    const backupAge = lastBackupAgeDays();
-    if (backupAge === null || backupAge > 7) {
-      const proceed = await confirm({
-        title: 'No recent backup',
-        text: 'There is no backup from the last 7 days. Download one first if you may want these records later.',
-        confirmLabel: 'Delete anyway',
-        cancelLabel: 'Keep my data',
-      });
-      if (!proceed) return;
-    }
     try {
       await loadDemo();
       toast('Sample memory added.');
@@ -232,7 +231,7 @@ export function SettingsView() {
   const handleClear = async () => {
     const ok = await confirm({
       title: 'Delete all records?',
-      text: `${countLabel(meals.length, 'meal')} and ${countLabel(entries.length, 'meal log')} will be deleted from this device. We recommend downloading a JSON backup first.`,
+      text: `${countLabel(meals.length, 'meal')} and ${countLabel(entries.length, 'meal log')} will be deleted from this device. Download an encrypted backup first if you may want them later.`,
       confirmLabel: 'Delete everything',
     });
     if (!ok) return;
@@ -262,6 +261,45 @@ export function SettingsView() {
   const quotaPercent = storage.quota ? Math.min(100, (storage.usage / storage.quota) * 100) : 0;
   const backupAge = lastBackupAgeDays();
   const backupFresh = backupAge !== null && backupAge <= 7;
+  const backupDiff = useMemo(
+    () => (pendingImport ? diffBackup(pendingImport, meals, entries) : null),
+    [pendingImport, meals, entries],
+  );
+
+  const handleEnableLock = async () => {
+    const passcode = lockPass.trim();
+    if (passcode.length < 4) {
+      setLockError('Use at least 4 characters.');
+      return;
+    }
+    if (passcode !== lockConfirm.trim()) {
+      setLockError('The passcodes do not match.');
+      return;
+    }
+    setLockBusy(true);
+    setLockError('');
+    try {
+      await enableAppLock(passcode);
+      setLockPass('');
+      setLockConfirm('');
+      toast('App lock enabled. You will be asked after a reload or when you lock the app.');
+    } catch (err) {
+      setLockError(err instanceof Error ? err.message : 'The app lock could not be enabled.');
+    } finally {
+      setLockBusy(false);
+    }
+  };
+
+  const handleDisableLock = async () => {
+    const ok = await confirm({
+      title: 'Turn off the app lock?',
+      text: 'The journal will open without a passcode on this browser. Encrypted backups are still separate.',
+      confirmLabel: 'Turn off lock',
+    });
+    if (!ok) return;
+    disableAppLock();
+    toast('App lock disabled.');
+  };
 
   return (
     <>
@@ -350,9 +388,10 @@ export function SettingsView() {
         </section>
 
         <section className="settings-card">
-          <h2>Backup</h2>
+          <h2>Backup · encrypted recommended</h2>
           <p>
-            Your data stays on the device. A JSON backup is a single file; use it to move to another browser or archive.
+            Your data stays on the device. An encrypted backup protects the file with a password; plain JSON is for
+            moving between your own browsers.
           </p>
           <div className="data-summary">
             <div className="data-row">
@@ -394,9 +433,18 @@ export function SettingsView() {
             <p className="field-hint">The password is not stored on the device. If you lose it, the file cannot be opened.</p>
           </div>
           <div className="settings-actions">
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => void exportEncrypted()}
+              disabled={backupPassword.length < 8 || exportingBackup}
+            >
+              <Icon name="shield" size={15} />
+              {exportingBackup ? 'Preparing…' : 'Download encrypted'}
+            </button>
             <button type="button" className="btn btn-secondary btn-sm" onClick={exportBackup}>
               <Icon name="download" size={15} />
-              Download JSON
+              Download plain JSON
             </button>
             <button
               type="button"
@@ -406,15 +454,6 @@ export function SettingsView() {
             >
               <Icon name="device" size={15} />
               {savingFolder ? 'Choosing folder…' : 'Save to a folder'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-quiet btn-sm"
-              onClick={() => void exportEncrypted()}
-              disabled={backupPassword.length < 8 || exportingBackup}
-            >
-              <Icon name="shield" size={15} />
-              {exportingBackup ? 'Preparing…' : 'Download encrypted'}
             </button>
             <button
               type="button"
@@ -443,10 +482,82 @@ export function SettingsView() {
         </section>
 
         <section className="settings-card">
-          <h2>CGM bridge</h2>
+          <h2>Privacy · app lock</h2>
           <p>
-            Choose a Nightscout JSON, Libre/Dexcom CSV or generic CSV. The wizard previews columns, duplicates and the
-            exact labels that will change. Readings never leave the device.
+            Hide the journal when you share this browser. This is a screen lock; it does not encrypt the IndexedDB
+            record. Keep encrypted backups for real protection.
+          </p>
+          {lockEnabled ? (
+            <>
+              <div className="backup-health is-fresh">
+                <Icon name="shield" size={15} />
+                <span>App lock is on. A reload asks for the passcode.</span>
+              </div>
+              <div className="settings-actions">
+                <button type="button" className="btn btn-secondary btn-sm" onClick={lockApp}>
+                  <Icon name="shield" size={15} />
+                  Lock now
+                </button>
+                <button type="button" className="btn btn-quiet btn-sm danger-text" onClick={() => void handleDisableLock()}>
+                  Turn off lock
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="form-grid">
+                <div className="field">
+                  <label className="field-label" htmlFor="app-lock-pass">
+                    New passcode
+                  </label>
+                  <input
+                    id="app-lock-pass"
+                    className="input"
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="4+ characters"
+                    value={lockPass}
+                    onChange={(event) => setLockPass(event.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <label className="field-label" htmlFor="app-lock-confirm">
+                    Repeat passcode
+                  </label>
+                  <input
+                    id="app-lock-confirm"
+                    className="input"
+                    type="password"
+                    autoComplete="new-password"
+                    value={lockConfirm}
+                    onChange={(event) => setLockConfirm(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') void handleEnableLock();
+                    }}
+                  />
+                </div>
+              </div>
+              {lockError && <p className="form-error" role="alert">{lockError}</p>}
+              <div className="settings-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => void handleEnableLock()}
+                  disabled={lockBusy || !lockPass || !lockConfirm}
+                >
+                  <Icon name="shield" size={15} />
+                  {lockBusy ? 'Enabling…' : 'Enable app lock'}
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+
+        <section className="settings-card">
+          <h2>CGM label import</h2>
+          <p>
+            This imports 2/4-hour meal labels, not a continuous CGM graph. Choose a Nightscout JSON, Libre/Dexcom CSV or
+            generic CSV. The wizard previews columns, duplicates and the exact labels that will change.
           </p>
           <div className="settings-actions">
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => cgmInput.current?.click()}>
@@ -592,12 +703,23 @@ export function SettingsView() {
           <div className="import-preview">
             <div className="data-summary">
               <div className="data-row">
-                <span>Meals</span>
-                <b>{pendingImport.meals.length}</b>
+                <span>Meals: new / changed / same</span>
+                <b>
+                  {backupDiff?.meals.added ?? 0} / {backupDiff?.meals.updated ?? 0} / {backupDiff?.meals.unchanged ?? 0}
+                </b>
               </div>
               <div className="data-row">
-                <span>Meal logs</span>
-                <b>{pendingImport.entries.length}</b>
+                <span>Logs: new / changed / same</span>
+                <b>
+                  {backupDiff?.entries.added ?? 0} / {backupDiff?.entries.updated ?? 0} /{' '}
+                  {backupDiff?.entries.unchanged ?? 0}
+                </b>
+              </div>
+              <div className="data-row">
+                <span>Replace would remove</span>
+                <b>
+                  {backupDiff?.meals.removed ?? 0} meals · {backupDiff?.entries.removed ?? 0} logs
+                </b>
               </div>
               <div className="data-row">
                 <span>Backup date</span>

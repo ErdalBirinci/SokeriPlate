@@ -130,10 +130,34 @@ export function riskLevel(score: number): RiskLevel {
 }
 
 export const RISK_LABEL: Record<RiskLevel, string> = {
-  low: 'Low',
-  mid: 'Medium',
-  high: 'High',
+  low: 'Less delayed',
+  mid: 'Sometimes delayed',
+  high: 'Often delayed',
 };
+
+export const RISK_HINT: Record<RiskLevel, string> = {
+  low: 'Lower carb and delayed-load estimate. Your own 2/4-hour labels still decide the pattern.',
+  mid: 'Some carb and delayed-load estimate. Compare this with your own paired labels.',
+  high: 'Higher carb and delayed-load estimate. This is a descriptive tendency, not a diagnosis or dose advice.',
+};
+
+/** Suggests a traffic label from the user's own target range; the user can override it. */
+export function suggestTraffic(valueMgdl: number | null, targetLow: number, targetHigh: number): TrafficLight | null {
+  if (valueMgdl === null || !Number.isFinite(valueMgdl)) return null;
+  if (valueMgdl < targetLow * 0.8 || valueMgdl > targetHigh * 1.25) return 'red';
+  if (valueMgdl < targetLow || valueMgdl > targetHigh) return 'yellow';
+  return 'green';
+}
+
+/** Wilson score interval for a proportion, useful for small personal samples. */
+export function wilsonInterval(successes: number, total: number, z = 1.96): { low: number; high: number } {
+  if (!total) return { low: 0, high: 0 };
+  const p = clamp(successes / total, 0, 1);
+  const denominator = 1 + (z * z) / total;
+  const centre = p + (z * z) / (2 * total);
+  const margin = z * Math.sqrt((p * (1 - p)) / total + (z * z) / (4 * total * total));
+  return { low: clamp((centre - margin) / denominator, 0, 1), high: clamp((centre + margin) / denominator, 0, 1) };
+}
 
 function buildAdvice(insight: Omit<MealInsight, 'advice'>): string {
   if (insight.logs === 0) {
@@ -294,6 +318,7 @@ export function pendingLabels(entries: Entry[], now = Date.now()): PendingEntry[
   for (const entry of entries) {
     const ageHours = (now - new Date(entry.eatenAt).getTime()) / 3_600_000;
     if (ageHours < 2 || ageHours > 96) continue;
+    if (entry.snoozedUntil && new Date(entry.snoozedUntil).getTime() > now) continue;
     const needs: Array<'2h' | '4h'> = [];
     if (!entry.cgm2h) needs.push('2h');
     if (ageHours >= 4 && !entry.cgm4h) needs.push('4h');

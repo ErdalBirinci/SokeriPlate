@@ -43,7 +43,7 @@ export function WeeklyReviewCard({ onOpenCoach, onOpenMeal, onLog }: WeeklyRevie
         </div>
         <div>
           <b>{review.paired ? formatPercent(review.greenRate) : '—'}</b>
-          <span>in range</span>
+          <span>latest range</span>
         </div>
         <div className={review.pending ? 'is-warm' : ''}>
           <b>{review.pending}</b>
@@ -82,7 +82,9 @@ export function WeeklyReviewCard({ onOpenCoach, onOpenMeal, onLog }: WeeklyRevie
               </div>
             ))}
             <small>
-              {countLabel(review.paired, 'paired log')} this week. Context clues are descriptive, not causal.
+              {countLabel(review.paired, 'paired log')} this week ·{' '}
+              {formatPercent(review.paired ? review.delayed / review.paired : 0)} delayed overall. Context clues are
+              descriptive, not causal.
             </small>
           </div>
         )}

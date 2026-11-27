@@ -77,7 +77,7 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
           onChange={(event) => setSort(event.target.value as SortKey)}
           aria-label="Sort order"
         >
-          <option value="risk">By risk</option>
+          <option value="risk">By delayed-rise tendency</option>
           <option value="logs">Most logged</option>
           <option value="name">By name</option>
         </select>
@@ -150,7 +150,7 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
                 <span className="meal-card-emoji">{insight.emoji}</span>
                 <RiskPill
                   score={insight.riskScore}
-                  label={`${RISK_LABEL[riskLevel(insight.riskScore)]} risk`}
+                  label={RISK_LABEL[riskLevel(insight.riskScore)]}
                 />
               </div>
               <h3>{insight.name}</h3>
@@ -158,7 +158,9 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
                 {CATEGORY_LABEL[insight.category] ?? 'Other'}
                 {insight.lastEatenAt ? ` · last ${formatShortDate(insight.lastEatenAt)}` : ''}
                 {insight.typicalPortion ? ` · usual ${insight.typicalPortion.toFixed(1)}×` : ''}
-                {insight.trackedPairs > 0 ? ` · ${CONFIDENCE_LABEL[insight.confidence]}` : ''}
+                {insight.trackedPairs > 0
+                  ? ` · ${countLabel(insight.trackedPairs, 'pair')} · ${CONFIDENCE_LABEL[insight.confidence]}`
+                  : ''}
               </span>
               <div className="meal-macros">
                 <span>
@@ -190,12 +192,12 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
                 <div className="meal-card-stats">
                   <b>
                     {countLabel(insight.logs, 'log')} ·{' '}
-                    {insight.resolved ? `${formatPercent(insight.successRate)} in range` : 'no labels yet'}
+                    {insight.resolved ? `${formatPercent(insight.successRate)} latest label in range` : 'no labels yet'}
                   </b>
                   <span>
                     {insight.trackedPairs
                       ? `${insight.delayed}/${insight.trackedPairs} delayed rises`
-                      : 'Waiting for 4-hour data'}
+                      : 'Waiting for paired labels'}
                   </span>
                 </div>
                 <Icon name="chevron" size={15} />

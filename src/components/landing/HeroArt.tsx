@@ -40,8 +40,8 @@ export function HeroArt() {
             82
           </Ring>
           <div className="score-copy">
-            <span className="float-label">Pizza Effect</span>
-            <strong>High risk</strong>
+            <span className="float-label">Delayed-rise tendency</span>
+            <strong>Often delayed</strong>
             <em>3/5 rises at 4 hours</em>
           </div>
         </div>
