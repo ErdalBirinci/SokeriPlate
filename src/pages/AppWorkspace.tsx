@@ -29,7 +29,7 @@ const TABS: Array<{ key: TabKey; label: string; short: string; icon: IconName; p
 ];
 
 export function AppWorkspace() {
-  const { ready, error, settings, meals, entries, storage, retry, locked, unlockApp } = useApp();
+  const { ready, error, settings, meals, entries, storage, retry, locked, unlockApp, disableAppLock } = useApp();
   const location = useLocation();
   const params = useSearchParams(location);
   const online = useOnline();
@@ -129,7 +129,7 @@ export function AppWorkspace() {
   }
 
   if (locked) {
-    return <LockScreen onUnlock={unlockApp} />;
+    return <LockScreen onUnlock={unlockApp} onReset={disableAppLock} />;
   }
 
   if (!settings.onboarded) {

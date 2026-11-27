@@ -236,11 +236,35 @@
   justify-content: center;
 }
 
-.lock-note {
-  font-size: 9.5px;
-  color: var(--muted-2);
-  line-height: 1.5;
-  text-align: center;
+.lock-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 12px;
+  border: 1px solid #eadfc9;
+  border-radius: 13px;
+  background: #fffaf1;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.lock-privacy > svg {
+  flex: none;
+  margin-top: 1px;
+  color: #9b6a2f;
+}
+
+.lock-privacy b {
+  display: block;
+  margin-bottom: 1px;
+  color: var(--ink-2);
+  font-size: 10.5px;
+}
+
+.lock-forgot {
+  align-self: center;
+  font-size: 10.5px;
 }
 
 /* --------------------------------------------------------- backup nudge */
