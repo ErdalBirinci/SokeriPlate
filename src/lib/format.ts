@@ -30,10 +30,10 @@ export function mean(values: number[]): number | null {
   return values.reduce((total, value) => total + value, 0) / values.length;
 }
 
-const shortDate = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' });
-const clock = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' });
-const longDate = new Intl.DateTimeFormat('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
-const weekdayShort = new Intl.DateTimeFormat('tr-TR', { weekday: 'short' });
+const shortDate = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short' });
+const clock = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit' });
+const longDate = new Intl.DateTimeFormat('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
+const weekdayShort = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
@@ -69,10 +69,10 @@ export function isSameDay(a: Date, b: Date): boolean {
 export function relativeDay(iso: string): string {
   const date = new Date(iso);
   const now = new Date();
-  if (isSameDay(date, now)) return 'Bugün';
+  if (isSameDay(date, now)) return 'Today';
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
-  if (isSameDay(date, yesterday)) return 'Dün';
+  if (isSameDay(date, yesterday)) return 'Yesterday';
   return formatShortDate(iso);
 }
 
@@ -111,19 +111,19 @@ export function formatPercent(value: number, decimals = 0): string {
 }
 
 export function formatDuration(hours: number): string {
-  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} dk`;
+  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} min`;
   const whole = Math.floor(hours);
   const minutes = Math.round((hours - whole) * 60);
-  return minutes ? `${whole} sa ${minutes} dk` : `${whole} sa`;
+  return minutes ? `${whole} hr ${minutes} min` : `${whole} hr`;
 }
 
 export function greeting(date = new Date()): string {
   const hour = date.getHours();
-  if (hour < 6) return 'İyi geceler';
-  if (hour < 11) return 'Günaydın';
-  if (hour < 15) return 'İyi günler';
-  if (hour < 19) return 'İyi akşamlar';
-  return 'İyi akşamlar';
+  if (hour < 6) return 'Good night';
+  if (hour < 11) return 'Good morning';
+  if (hour < 15) return 'Good afternoon';
+  if (hour < 19) return 'Good evening';
+  return 'Good evening';
 }
 
 export function formatBytes(bytes: number): string {
@@ -138,6 +138,6 @@ export function initials(name: string): string {
     .trim()
     .split(/\s+/)
     .slice(0, 2)
-    .map((part) => part[0]?.toLocaleUpperCase('tr-TR') ?? '')
+    .map((part) => part[0]?.toLocaleUpperCase('en-US') ?? '')
     .join('');
 }

@@ -25,8 +25,8 @@ export function buildReminderIcs(entry: Entry, origin: string, hours: number[] =
   const events = hours.map((hour) => {
     const start = new Date(new Date(entry.eatenAt).getTime() + hour * 3_600_000);
     const end = new Date(start.getTime() + 20 * 60_000);
-    const title = `SokeriPlate · ${entry.mealName} · ${hour}. saat etiketi`;
-    const description = `Öğün: ${entry.mealName}. ${hour}. saat sonucunu SokeriPlate'te işaretle. Bu bir tıbbi hatırlatma değil, kişisel günlük notudur.`;
+    const title = `SokeriPlate · ${entry.mealName} · ${hour}-hour check-in`;
+    const description = `Meal: ${entry.mealName}. Mark the ${hour}-hour result in SokeriPlate. This is a personal log reminder, not a medical alert.`;
     return [
       'BEGIN:VEVENT',
       `UID:${entry.id}-${hour}h@sokeriplate.local`,
@@ -39,7 +39,7 @@ export function buildReminderIcs(entry: Entry, origin: string, hours: number[] =
       'BEGIN:VALARM',
       'TRIGGER:-PT5M',
       'ACTION:DISPLAY',
-      `DESCRIPTION:${escapeIcs(`SokeriPlate · ${hour}. saat etiketi zamanı`)}`,
+      `DESCRIPTION:${escapeIcs(`SokeriPlate · ${hour}-hour check-in is due`)}`,
       'END:VALARM',
       'END:VEVENT',
     ].join('\r\n');
@@ -48,7 +48,7 @@ export function buildReminderIcs(entry: Entry, origin: string, hours: number[] =
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//SokeriPlate//Meal memory//TR',
+    'PRODID:-//SokeriPlate//Meal memory//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     ...events,
@@ -65,7 +65,7 @@ export function downloadReminder(entry: Entry, hours?: number[]): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `sokeriplate-hatirlatici-${entry.id}.ics`;
+  link.download = `sokeriplate-reminder-${entry.id}.ics`;
   document.body.appendChild(link);
   link.click();
   link.remove();

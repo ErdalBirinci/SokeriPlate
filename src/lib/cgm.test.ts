@@ -38,8 +38,8 @@ describe('CGM import', () => {
     expect(readings[0].mgdl).toBe(140);
   });
 
-  it('reads Turkish decimal CSV in mmol/L', () => {
-    const readings = parseCgmFile('tarih;mmol\n27.11.2026 11:00;7,8\n27.11.2026 13:00;11,6');
+  it('reads a day-first decimal CSV in mmol/L', () => {
+    const readings = parseCgmFile('date;mmol\n27.11.2026 11:00;7,8\n27.11.2026 13:00;11,6');
 
     expect(readings).toHaveLength(2);
     expect(readings[0].mgdl).toBe(141);

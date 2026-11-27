@@ -5,7 +5,7 @@ import type { Entry } from './types';
 const entry: Entry = {
   id: 'entry-1',
   mealId: 'meal-1',
-  mealName: 'Pizza Margherita',
+  mealName: 'Margherita Pizza',
   eatenAt: '2026-11-27T09:00:00.000Z',
   portion: 1,
   carbsG: 40,
@@ -29,7 +29,7 @@ describe('calendar reminders', () => {
     expect(ics).toContain('DTSTART:20261127T110000Z');
     expect(ics).toContain('DTSTART:20261127T130000Z');
     expect(ics).toContain('https://example.test/app/?entry=entry-1');
-    expect(ics).toContain('Pizza Margherita');
+    expect(ics).toContain('Margherita Pizza');
   });
 
   it('only schedules the requested hour', () => {

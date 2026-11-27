@@ -13,7 +13,7 @@ import type {
 } from './types';
 import { DEFAULT_SETTINGS } from './types';
 
-const CATEGORIES: MealCategory[] = ['kahvalti', 'ana', 'atistirma', 'tatli', 'icecek', 'diger'];
+const CATEGORIES: MealCategory[] = ['breakfast', 'main', 'snack', 'dessert', 'drink', 'other'];
 const BOLUS_KINDS: BolusKind[] = ['standard', 'extended', 'dual'];
 
 export function buildBackupText(meals: Meal[], entries: Entry[], settings: Settings): string {
@@ -29,7 +29,7 @@ export function buildBackupText(meals: Meal[], entries: Entry[], settings: Setti
 }
 
 export function downloadBackup(meals: Meal[], entries: Entry[], settings: Settings): void {
-  downloadJson(buildBackupText(meals, entries, settings), `sokeriplate-yedek-${dayKey(new Date())}.json`);
+  downloadJson(buildBackupText(meals, entries, settings), `sokeriplate-backup-${dayKey(new Date())}.json`);
 }
 
 function downloadJson(text: string, filename: string): void {
@@ -51,7 +51,7 @@ export async function downloadEncryptedBackup(
   password: string,
 ): Promise<void> {
   const encrypted = await encryptBackupText(buildBackupText(meals, entries, settings), password);
-  downloadJson(encrypted, `sokeriplate-sifreli-yedek-${dayKey(new Date())}.json`);
+  downloadJson(encrypted, `sokeriplate-encrypted-backup-${dayKey(new Date())}.json`);
 }
 
 function asString(value: unknown, fallback = ''): string {
@@ -74,7 +74,7 @@ function asTraffic(value: unknown): TrafficLight | null {
 }
 
 function asCategory(value: unknown): MealCategory {
-  return CATEGORIES.includes(value as MealCategory) ? (value as MealCategory) : 'diger';
+  return CATEGORIES.includes(value as MealCategory) ? (value as MealCategory) : 'other';
 }
 
 function asBolusKind(value: unknown): BolusKind {
@@ -102,7 +102,7 @@ function sanitizeMeal(raw: unknown, index: number): Meal | null {
     name,
     emoji: asString(data.emoji, '🍽') || '🍽',
     category: asCategory(data.category),
-    portionLabel: asString(data.portionLabel, '1 porsiyon'),
+    portionLabel: asString(data.portionLabel, '1 serving'),
     carbsG: Math.max(0, asNumber(data.carbsG)),
     proteinG: Math.max(0, asNumber(data.proteinG)),
     fatG: Math.max(0, asNumber(data.fatG)),
@@ -144,7 +144,7 @@ function sanitizeEntry(raw: unknown, index: number): Entry | null {
     preBolusMin: asNullableNumber(data.preBolusMin),
     context: Array.isArray(data.context)
       ? (data.context.filter((value): value is MealContext =>
-          ['ev', 'disari', 'is', 'hareket', 'stres', 'uyku'].includes(String(value)),
+          ['home', 'out', 'office', 'active', 'stress', 'sleep'].includes(String(value)),
         ) as MealContext[])
       : [],
   };
@@ -170,14 +170,14 @@ export function parseBackup(text: string): BackupPayload {
   try {
     raw = JSON.parse(text);
   } catch {
-    throw new Error('Dosya geçerli bir JSON değil.');
+    throw new Error('The file is not valid JSON.');
   }
-  if (!raw || typeof raw !== 'object') throw new Error('Yedek dosyası okunamadı.');
+  if (!raw || typeof raw !== 'object') throw new Error('The backup file could not be read.');
   const data = raw as Record<string, unknown>;
-  if (data.app !== 'SokeriPlate') throw new Error('Bu dosya bir SokeriPlate yedeği değil.');
-  if (asNumber(data.version, 0) > 1) throw new Error('Bu yedek daha yeni bir sürümden geliyor.');
+  if (data.app !== 'SokeriPlate') throw new Error('This is not a SokeriPlate backup.');
+  if (asNumber(data.version, 0) > 1) throw new Error('This backup comes from a newer version.');
   if (!Array.isArray(data.meals) || !Array.isArray(data.entries)) {
-    throw new Error('Yedek dosyası eksik görünüyor.');
+    throw new Error('The backup file appears to be incomplete.');
   }
 
   const settings = sanitizeSettings(data.settings);

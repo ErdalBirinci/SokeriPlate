@@ -49,7 +49,7 @@ export function GlucoseCurve({ className = '' }: { className?: string }) {
       viewBox={`0 0 ${W} ${H}`}
       className={`glucose-curve ${className}`.trim()}
       role="img"
-      aria-label="Örnek 4 saatlik kan şekeri eğrisi: ilk iki saat hedefe yakın, üçüncü saatte gecikmeli yükseliş"
+      aria-label="Sample 4-hour glucose curve: close to target for the first two hours, then a delayed rise at hour three"
     >
       <defs>
         <linearGradient id="lateRiseFill" x1="0" y1="0" x2="0" y2="1">
@@ -65,7 +65,7 @@ export function GlucoseCurve({ className = '' }: { className?: string }) {
 
       <rect x={x(2.5)} y="30" width={x(4) - x(2.5)} height={H - 74} fill="url(#lateRiseFill)" rx="10" />
       <text x={(x(2.5) + x(4)) / 2} y="24" textAnchor="middle" className="curve-window-label">
-        gecikmeli pik penceresi
+        delayed-rise window
       </text>
 
       {[0, 1, 2, 3, 4].map((hour) => (
@@ -94,15 +94,15 @@ export function GlucoseCurve({ className = '' }: { className?: string }) {
       <circle cx={x(2)} cy={y(135)} r="4.5" className="curve-dot mid" />
       <circle cx={x(3.6)} cy={y(205)} r="5.5" className="curve-dot late" />
       <text x={x(3.6) - 8} y={y(205) - 12} textAnchor="end" className="curve-annotation">
-        gecikmeli pik
+        delayed rise
       </text>
       <text x={x(2) + 10} y={y(135) + 18} className="curve-annotation muted">
-        2. saat: iyi
+        2-hour: good
       </text>
 
       {[0, 1, 2, 3, 4].map((hour) => (
         <text key={hour} x={x(hour)} y="238" textAnchor="middle" className="curve-xlabel">
-          {hour}s
+          {hour}h
         </text>
       ))}
     </svg>

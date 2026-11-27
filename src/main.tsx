@@ -10,7 +10,7 @@ import App from './App';
 import { registerServiceWorker } from './lib/pwa';
 
 const container = document.getElementById('root');
-if (!container) throw new Error('Kök eleman bulunamadı.');
+if (!container) throw new Error('Root element not found.');
 
 createRoot(container).render(
   <React.StrictMode>

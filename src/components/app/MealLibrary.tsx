@@ -30,14 +30,14 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
   const fatOf = (mealId: string) => mealById.get(mealId)?.fatG ?? 0;
 
   const filtered = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase('tr-TR');
+    const needle = query.trim().toLocaleLowerCase('en-US');
     const list = insights.filter((insight) => {
-      const matchesQuery = !needle || insight.name.toLocaleLowerCase('tr-TR').includes(needle);
+      const matchesQuery = !needle || insight.name.toLocaleLowerCase('en-US').includes(needle);
       const matchesCategory = category === 'all' || insight.category === category;
       return matchesQuery && matchesCategory;
     });
     return [...list].sort((a, b) => {
-      if (sort === 'name') return a.name.localeCompare(b.name, 'tr');
+      if (sort === 'name') return a.name.localeCompare(b.name, 'en');
       if (sort === 'logs') return b.logs - a.logs || b.riskScore - a.riskScore;
       return b.riskScore - a.riskScore || b.logs - a.logs;
     });
@@ -47,15 +47,15 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
     <>
       <div className="page-head">
         <div>
-          <span className="page-eyebrow">Kişisel hafıza</span>
-          <h1 className="page-title">Yemekler</h1>
+          <span className="page-eyebrow">Personal memory</span>
+          <h1 className="page-title">Meals</h1>
           <p className="page-sub">
-            {meals.length} yemek · {entries.length} kayıt. Aynı yemek, her seferinde daha tanıdık.
+            {meals.length} meals · {entries.length} logs. The same meal gets more familiar every time.
           </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={onAddMeal}>
           <Icon name="plus" size={16} />
-          Yeni yemek
+          New meal
         </button>
       </div>
 
@@ -65,21 +65,21 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
           <input
             className="input"
             type="search"
-            placeholder="Yemek ara…"
+            placeholder="Search meals…"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            aria-label="Yemek ara"
+            aria-label="Search meals"
           />
         </div>
         <select
           className="input sort-select"
           value={sort}
           onChange={(event) => setSort(event.target.value as SortKey)}
-          aria-label="Sıralama"
+          aria-label="Sort order"
         >
-          <option value="risk">Riske göre</option>
-          <option value="logs">En çok kaydedilen</option>
-          <option value="name">İsme göre</option>
+          <option value="risk">By risk</option>
+          <option value="logs">Most logged</option>
+          <option value="name">By name</option>
         </select>
       </div>
 
@@ -89,7 +89,7 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
           className={`filter-chip${category === 'all' ? ' is-active' : ''}`}
           onClick={() => setCategory('all')}
         >
-          Tümü <span>{meals.length}</span>
+          All <span>{meals.length}</span>
         </button>
         {CATEGORY_ORDER.map((key) => {
           const count = meals.filter((meal) => meal.category === key).length;
@@ -110,20 +110,20 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
       {meals.length === 0 ? (
         <EmptyState
           icon="book"
-          title="Henüz yemek yok"
-          text="Sık yediğin yemeklerin makrolarını ekle. Hafıza buradan büyür."
+          title="No meals yet"
+          text="Add the macros of meals you eat often. Your memory grows from here."
           action={
             <button type="button" className="btn btn-primary btn-sm" onClick={onAddMeal}>
               <Icon name="plus" size={15} />
-              İlk yemeği ekle
+              Add your first meal
             </button>
           }
         />
       ) : filtered.length === 0 ? (
         <EmptyState
           icon="search"
-          title="Eşleşen yemek yok"
-          text="Aramayı temizle ya da farklı bir kategori dene."
+          title="No matching meals"
+          text="Clear the search or try another category."
           action={
             <button
               type="button"
@@ -133,7 +133,7 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
                 setCategory('all');
               }}
             >
-              Filtreleri temizle
+              Clear filters
             </button>
           }
         />
@@ -155,19 +155,19 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
               </div>
               <h3>{insight.name}</h3>
               <span className="meal-category">
-                {CATEGORY_LABEL[insight.category]}
-                {insight.lastEatenAt ? ` · son ${formatShortDate(insight.lastEatenAt)}` : ''}
+                {CATEGORY_LABEL[insight.category] ?? 'Other'}
+                {insight.lastEatenAt ? ` · last ${formatShortDate(insight.lastEatenAt)}` : ''}
                 {insight.trackedPairs > 0 ? ` · ${CONFIDENCE_LABEL[insight.confidence]}` : ''}
               </span>
               <div className="meal-macros">
                 <span>
-                  <b>{carbsOf(insight.mealId)}</b> g KH
+                  <b>{carbsOf(insight.mealId)}</b> g carbs
                 </span>
                 <span>
                   <b>{proteinOf(insight.mealId)}</b> g P
                 </span>
                 <span>
-                  <b>{fatOf(insight.mealId)}</b> g Y
+                  <b>{fatOf(insight.mealId)}</b> g fat
                 </span>
               </div>
               <div className="meal-card-foot">
@@ -181,11 +181,11 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
                   <small>%</small>
                 </Ring>
                 <div className="meal-card-stats">
-                  <b>{insight.logs} kayıt · {formatPercent(insight.successRate)} hedefte</b>
+                  <b>{insight.logs} logs · {formatPercent(insight.successRate)} in range</b>
                   <span>
                     {insight.trackedPairs
-                      ? `${insight.delayed}/${insight.trackedPairs} gecikmeli pik`
-                      : '4. saat verisi bekleniyor'}
+                      ? `${insight.delayed}/${insight.trackedPairs} delayed rises`
+                      : 'Waiting for 4-hour data'}
                   </span>
                 </div>
                 <Icon name="chevron" size={15} />
@@ -197,8 +197,8 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
             <span className="meal-new-icon">
               <Icon name="plus" size={20} />
             </span>
-            <b>Yeni yemek ekle</b>
-            <span>Makroları bir kez gir, hafızaya kat.</span>
+            <b>Add a new meal</b>
+            <span>Enter macros once, add it to your memory.</span>
           </button>
         </div>
       )}
@@ -206,9 +206,9 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
       {entries.length === 0 && meals.length > 0 && (
         <p className="library-hint">
           <Icon name="info" size={14} />
-          Yemekler hazır. İlk öğün kaydını ekleyerek hafızayı başlat.
+          Meals are ready. Add your first meal log to start the memory.
           <button type="button" className="mini-link" onClick={() => onLog()}>
-            Öğün kaydet
+            Log a meal
           </button>
         </p>
       )}

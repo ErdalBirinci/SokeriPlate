@@ -41,10 +41,10 @@ function reportHtml(entries: Entry[], meals: Meal[], settings: Settings, days: n
     .slice(0, 8);
 
   return `<!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>SokeriPlate klinik özet</title>
+<title>SokeriPlate clinical summary</title>
 <style>
   :root { color-scheme: light; }
   body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: #1d2a24; margin: 36px; font-size: 12px; }
@@ -68,34 +68,34 @@ function reportHtml(entries: Entry[], meals: Meal[], settings: Settings, days: n
 <body>
   <div class="head">
     <div>
-      <h1>Klinik özet</h1>
-      <div class="muted">${escapeHtml(settings.name || 'İsimsiz profil')} · son ${days} gün · ${new Date().toLocaleDateString('tr-TR')}</div>
+      <h1>Clinical summary</h1>
+      <div class="muted">${escapeHtml(settings.name || 'Unnamed profile')} · last ${days} days · ${new Date().toLocaleDateString('en-US')}</div>
     </div>
     <div class="muted">
-      Hedef: ${formatGlucose(settings.targetLow, settings.unit)}–${formatGlucose(settings.targetHigh, settings.unit)}
+      Target: ${formatGlucose(settings.targetLow, settings.unit)}–${formatGlucose(settings.targetHigh, settings.unit)}
       ${glucoseUnitLabel(settings.unit)}
     </div>
   </div>
 
   <div class="grid">
-    <div class="stat"><b>${entries.length}</b><span>öğün kaydı</span></div>
-    <div class="stat"><b>${tagged.length}</b><span>etiketli kayıt</span></div>
-    <div class="stat"><b>${pairs}</b><span>2+4. saat çifti</span></div>
-    <div class="stat"><b>${delayed}</b><span>gecikmeli pik</span></div>
+    <div class="stat"><b>${entries.length}</b><span>meal logs</span></div>
+    <div class="stat"><b>${tagged.length}</b><span>labelled logs</span></div>
+    <div class="stat"><b>${pairs}</b><span>2+4-hour pairs</span></div>
+    <div class="stat"><b>${delayed}</b><span>delayed rises</span></div>
   </div>
 
-  <h2>Sonuç dağılımı (4. saat)</h2>
+  <h2>Outcome split (4-hour)</h2>
   <table>
-    <tr><th>Hedefte</th><th>Sınırda</th><th>Yüksek</th><th>Ort. KH</th><th>Ort. bolus</th></tr>
+    <tr><th>In range</th><th>Borderline</th><th>High</th><th>Avg carbs</th><th>Avg bolus</th></tr>
     <tr>
       <td>${green}</td><td>${yellow}</td><td>${red}</td>
-      <td>${avgCarbs} g</td><td>${entries.length ? `${avgBolus.toFixed(1)} Ü` : '—'}</td>
+      <td>${avgCarbs} g</td><td>${entries.length ? `${avgBolus.toFixed(1)} U` : '—'}</td>
     </tr>
   </table>
 
-  <h2>Yemek bazlı özet</h2>
+  <h2>Meal summary</h2>
   <table>
-    <tr><th>Yemek</th><th>Kayıt</th><th>4. saat hedefte</th><th>Gecikmeli pik</th><th>Güven</th></tr>
+    <tr><th>Meal</th><th>Logs</th><th>4-hour in range</th><th>Delayed rise</th><th>Confidence</th></tr>
     ${mealRows
       .map(
         ({ meal, logs, insight }) => `<tr>
@@ -110,10 +110,10 @@ function reportHtml(entries: Entry[], meals: Meal[], settings: Settings, days: n
   </table>
 
   <div class="note">
-    <b>Not:</b> Bu özet yalnızca kendi kayıtlarının betimleyici dökümüdür. SokeriPlate bir tıbbi cihaz değildir;
-    tanı, tedavi veya insülin dozu önerisi sunmaz. Kararlar diyabet ekibiyle birlikte verilmelidir.
+    <b>Note:</b> This summary is a descriptive record of your own logs. SokeriPlate is not a medical device;
+    it does not provide diagnosis, treatment or insulin dose recommendations. Decisions should be made with your diabetes team.
   </div>
-  <div class="foot">SokeriPlate · yerel öncelikli öğün hafızası · ${new Date().toISOString()}</div>
+  <div class="foot">SokeriPlate · local-first meal memory · ${new Date().toISOString()}</div>
 </body>
 </html>`;
 }
@@ -146,7 +146,7 @@ export function ClinicalReport({ open, onClose }: { open: boolean; onClose: () =
   const print = () => {
     const popup = window.open('', '_blank', 'width=960,height=760');
     if (!popup) {
-      toast('Tarayıcı yazdırma penceresini engelledi. İzin verip tekrar dene.', 'error');
+      toast('The browser blocked the print window. Allow it and try again.', 'error');
       return;
     }
     popup.document.write(reportHtml(filtered, meals, settings, days));
@@ -159,17 +159,17 @@ export function ClinicalReport({ open, onClose }: { open: boolean; onClose: () =
     <Modal
       open={open}
       onClose={onClose}
-      title="Klinik özet"
-      subtitle="Kendi kayıtlarından üretilen, yazdırılabilir döküm."
+      title="Clinical summary"
+      subtitle="A printable record generated from your own logs."
       size="lg"
       footer={
         <>
           <button type="button" className="btn btn-quiet" onClick={onClose}>
-            Kapat
+            Close
           </button>
           <button type="button" className="btn btn-primary" onClick={print}>
             <Icon name="download" size={15} />
-            Yazdır / PDF
+            Print / PDF
           </button>
         </>
       }
@@ -179,34 +179,34 @@ export function ClinicalReport({ open, onClose }: { open: boolean; onClose: () =
           value={String(days)}
           onChange={(value) => setDays(Number(value) as (typeof PERIODS)[number])}
           options={[
-            { value: '30', label: '30 gün' },
-            { value: '90', label: '90 gün' },
-            { value: '365', label: '1 yıl' },
+            { value: '30', label: '30 days' },
+            { value: '90', label: '90 days' },
+            { value: '365', label: '1 year' },
           ]}
         />
-        <span className="report-count">{filtered.length} kayıt</span>
+        <span className="report-count">{filtered.length} logs</span>
       </div>
 
       <div className="report-grid">
         <div className="report-stat">
           <b>{tagged.length}</b>
-          <span>etiketli kayıt</span>
+          <span>labelled logs</span>
         </div>
         <div className="report-stat">
           <b>{pairs}</b>
-          <span>2 + 4. saat çifti</span>
+          <span>2 + 4-hour pairs</span>
         </div>
         <div className="report-stat">
           <b>{delayed}</b>
-          <span>gecikmeli pik</span>
+          <span>delayed rises</span>
         </div>
         <div className="report-stat">
           <b>{tagged.length ? formatPercent(greenRate) : '—'}</b>
-          <span>4. saat hedefte</span>
+          <span>4-hour in range</span>
         </div>
       </div>
 
-      <div className="report-bars" aria-label="4. saat sonuç dağılımı">
+      <div className="report-bars" aria-label="4-hour outcome split">
         {green + yellow + red > 0 ? (
           <>
             <span style={{ width: `${(green / (green + yellow + red)) * 100}%`, background: 'var(--green)' }} />
@@ -220,16 +220,16 @@ export function ClinicalReport({ open, onClose }: { open: boolean; onClose: () =
 
       <div className="report-meals">
         <div className="panel-head">
-          <h2>Yemek bazlı özet</h2>
-          <span className="count">en çok kayıt</span>
+          <h2>Meal summary</h2>
+          <span className="count">most logged</span>
         </div>
         {topMeals.length ? (
           <div className="report-table">
             <div className="report-row report-row-head">
-              <span>Yemek</span>
-              <span>Kayıt</span>
-              <span>Hedefte</span>
-              <span>Gecikmeli</span>
+              <span>Meal</span>
+              <span>Logs</span>
+              <span>In range</span>
+              <span>Delayed</span>
             </div>
             {topMeals.map((insight) => (
               <div className="report-row" key={insight.mealId}>
@@ -246,13 +246,13 @@ export function ClinicalReport({ open, onClose }: { open: boolean; onClose: () =
             ))}
           </div>
         ) : (
-          <p className="settings-hint">Seçilen dönemde kayıt yok.</p>
+          <p className="settings-hint">No logs in the selected period.</p>
         )}
       </div>
 
       <p className="settings-footnote">
         <Icon name="info" size={13} />
-        Yazdırma penceresinde “PDF olarak kaydet” seçeneğini kullanabilirsin. Bu özet tanı veya tedavi önerisi değildir.
+        Use “Save as PDF” in the print window. This summary is not diagnosis or treatment advice.
       </p>
     </Modal>
   );

@@ -54,8 +54,8 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
       (entry) => entry.mealId === meal.id && entry.cgm2h && entry.cgm4h,
     );
     const groups = [
-      { key: 'pre', label: '≥10 dk pre-bolus', rows: pairs.filter((entry) => (entry.preBolusMin ?? 0) >= 10) },
-      { key: 'nopre', label: '<10 dk / yok', rows: pairs.filter((entry) => (entry.preBolusMin ?? 0) < 10) },
+      { key: 'pre', label: '≥10 min pre-bolus', rows: pairs.filter((entry) => (entry.preBolusMin ?? 0) >= 10) },
+      { key: 'nopre', label: '<10 min / none', rows: pairs.filter((entry) => (entry.preBolusMin ?? 0) < 10) },
     ];
     return groups
       .filter((group) => group.rows.length >= 2)
@@ -71,13 +71,13 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
 
   const handleDelete = async () => {
     const ok = await confirm({
-      title: `${meal.name} silinsin mi?`,
-      text: 'Yemek hafızadan kalkar. Geçmiş öğün kayıtları isimleriyle korunur.',
-      confirmLabel: 'Yemeği sil',
+      title: `Delete ${meal.name}?`,
+      text: 'The meal is removed from memory. Past meal logs are kept with their names.',
+      confirmLabel: 'Delete meal',
     });
     if (!ok) return;
     await deleteMeal(meal.id);
-    toast('Yemek silindi, geçmiş kayıtlar korundu.');
+    toast('Meal deleted; past logs were kept.');
     onClose();
   };
 
@@ -87,7 +87,7 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
         open={open}
         onClose={onClose}
         title={meal.name}
-        subtitle={`${CATEGORY_LABEL[meal.category]} · ${meal.portionLabel}`}
+        subtitle={`${CATEGORY_LABEL[meal.category] ?? 'Other'} · ${meal.portionLabel}`}
         size="lg"
       >
         <div className="meal-hero">
@@ -98,21 +98,21 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
               <span className={`confidence-tag confidence-${insight.confidence}`} title={CONFIDENCE_HINT[insight.confidence]}>
                 {CONFIDENCE_LABEL[insight.confidence]}
               </span>
-              <span className="soft-tag">{insight.logs} kayıt</span>
-              {insight.lastEatenAt && <span className="soft-tag">son: {relativeDay(insight.lastEatenAt)}</span>}
+              <span className="soft-tag">{insight.logs} logs</span>
+              {insight.lastEatenAt && <span className="soft-tag">last: {relativeDay(insight.lastEatenAt)}</span>}
             </div>
-            <p>{meal.notes || 'Not eklenmemiş. Porsiyon ve pişirme detayı eklemek hafızayı güçlendirir.'}</p>
+            <p>{meal.notes || 'No notes yet. Adding portion and cooking details strengthens the memory.'}</p>
           </div>
           <button type="button" className="btn btn-primary btn-sm" onClick={() => onLog(meal.id)}>
             <Icon name="plus" size={15} />
-            Günlüğe ekle
+            Add to log
           </button>
         </div>
 
         <div className="macro-strip">
           <div className="macro-box">
             <b>{meal.carbsG}</b>
-            <span>KH · g</span>
+            <span>Carbs · g</span>
           </div>
           <div className="macro-box">
             <b>{meal.proteinG}</b>
@@ -120,7 +120,7 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
           </div>
           <div className="macro-box">
             <b>{meal.fatG}</b>
-            <span>Yağ · g</span>
+            <span>Fat · g</span>
           </div>
           <div className="macro-box">
             <b>{Math.round(meal.carbsG * 4 + meal.proteinG * 4 + meal.fatG * 9)}</b>
@@ -130,27 +130,27 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
 
         <div className="stat-row-3">
           <div className="mini-stat">
-            <span>4. saat başarısı</span>
+            <span>4-hour success</span>
             <b>{formatPercent(insight.successRate)}</b>
-            <small>{insight.green}/{insight.resolved} hedefte</small>
+            <small>{insight.green}/{insight.resolved} in range</small>
           </div>
           <div className="mini-stat">
-            <span>Gecikmeli pik</span>
+            <span>Delayed rises</span>
             <b>{insight.trackedPairs ? `${insight.delayed}/${insight.trackedPairs}` : '—'}</b>
-            <small>{insight.trackedPairs ? 'etiketli çiftte' : 'iki etiket gerekli'}</small>
+            <small>{insight.trackedPairs ? 'in paired labels' : 'two labels needed'}</small>
           </div>
           <div className="mini-stat">
-            <span>Ort. bolus</span>
-            <b>{insight.avgBolus !== null ? `${insight.avgBolus.toFixed(1)} Ü` : '—'}</b>
-            <small>{insight.avgCarbs !== null ? `ort. ${Math.round(insight.avgCarbs)} g KH` : 'kayıt yok'}</small>
+            <span>Avg bolus</span>
+            <b>{insight.avgBolus !== null ? `${insight.avgBolus.toFixed(1)} U` : '—'}</b>
+            <small>{insight.avgCarbs !== null ? `avg ${Math.round(insight.avgCarbs)} g carbs` : 'no logs'}</small>
           </div>
         </div>
 
         {dna.length > 0 && (
           <div className="panel inset-panel">
             <div className="panel-head">
-              <h2>Yemek DNA’sı</h2>
-              <span className="count">pre-bolus bağlamı</span>
+              <h2>Meal DNA</h2>
+              <span className="count">pre-bolus context</span>
             </div>
             <div className="dna-list">
               {dna.map((group) => (
@@ -160,21 +160,21 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
                     <span style={{ width: `${Math.max(4, group.rate * 100)}%` }} />
                   </span>
                   <span className="dna-value">
-                    {group.delayed}/{group.rows.length} gecikmeli
+                    {group.delayed}/{group.rows.length} delayed
                   </span>
                 </div>
               ))}
             </div>
             <p className="panel-footnote">
-              Yalnızca iki etiketli kayıt ve üzeri gruplar gösterilir. Az sayıda kayıt eğilimdir, kural değildir.
+              Only groups with two or more paired labels are shown. A small sample is a tendency, not a rule.
             </p>
           </div>
         )}
 
         <div className="panel inset-panel">
           <div className="panel-head">
-            <h2>Sonuç dağılımı</h2>
-            <span className="count">en son etiket baz alınır</span>
+            <h2>Outcome split</h2>
+            <span className="count">based on the latest label</span>
           </div>
           {insight.resolved ? (
             <>
@@ -186,20 +186,20 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
               <div className="dist-legend">
                 <span>
                   <i className="legend-dot" style={{ background: 'var(--green)' }} />
-                  Yeşil · {insight.green}
+                  Green · {insight.green}
                 </span>
                 <span>
                   <i className="legend-dot" style={{ background: '#d29a26' }} />
-                  Sarı · {insight.yellow}
+                  Yellow · {insight.yellow}
                 </span>
                 <span>
                   <i className="legend-dot" style={{ background: 'var(--red)' }} />
-                  Kırmızı · {insight.red}
+                  Red · {insight.red}
                 </span>
               </div>
             </>
           ) : (
-            <p className="muted-line">Henüz etiket yok. 2. ve 4. saat etiketleri bu yemeğin hafızasını oluşturur.</p>
+            <p className="muted-line">No labels yet. 2-hour and 4-hour labels build this meal’s memory.</p>
           )}
         </div>
 
@@ -208,7 +208,7 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
             <Icon name="spark" size={16} />
           </span>
           <div>
-            <b>Kişisel hafıza notu</b>
+            <b>Personal memory note</b>
             <p>{insight.advice}</p>
           </div>
         </div>
@@ -220,8 +220,8 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
               <small>%</small>
             </Ring>
             <div>
-              <span>Hedefte kalma</span>
-              <b>{insight.resolved ? 'Son etiketlere göre' : 'Veri bekliyor'}</b>
+              <span>Time in range</span>
+              <b>{insight.resolved ? 'Based on latest labels' : 'Waiting for data'}</b>
             </div>
           </div>
           <div className="memory-fact">
@@ -230,8 +230,8 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
               <small>%</small>
             </Ring>
             <div>
-              <span>Gecikmeli pik oranı</span>
-              <b>{insight.trackedPairs ? `${insight.delayed}/${insight.trackedPairs} kayıt` : 'İki etiket bekliyor'}</b>
+              <span>Delayed-rise rate</span>
+              <b>{insight.trackedPairs ? `${insight.delayed}/${insight.trackedPairs} logs` : 'Waiting for two labels'}</b>
             </div>
           </div>
           <div className="memory-fact">
@@ -239,11 +239,11 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
               <Icon name="bolt" size={18} />
             </span>
             <div>
-              <span>Bolus alışkanlığı</span>
+              <span>Bolus habit</span>
               <b>
                 {insight.bolusPer10g !== null
-                  ? `${insight.bolusPer10g.toFixed(1)} Ü / 10 g KH`
-                  : 'Yeterli kayıt yok'}
+                  ? `${insight.bolusPer10g.toFixed(1)} U / 10 g carbs`
+                  : 'Not enough logs'}
               </b>
             </div>
           </div>
@@ -251,8 +251,8 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
 
         <div className="history-block">
           <div className="panel-head">
-            <h2>Son kayıtlar</h2>
-            <span className="count">{insight.logs} toplam</span>
+            <h2>Recent logs</h2>
+            <span className="count">{insight.logs} total</span>
           </div>
           {history.length ? (
             <div className="history-list">
@@ -263,11 +263,11 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
                     <small>{formatClock(entry.eatenAt)}</small>
                   </div>
                   <div className="history-meta">
-                    <span>{entry.carbsG} g KH</span>
+                    <span>{entry.carbsG} g carbs</span>
                     <span>
-                      {entry.bolusUnits} Ü · {BOLUS_LABEL[entry.bolusKind]}
+                      {entry.bolusUnits} U · {BOLUS_LABEL[entry.bolusKind]}
                     </span>
-                    {entry.portion !== 1 && <span>{entry.portion} porsiyon</span>}
+                    {entry.portion !== 1 && <span>{entry.portion} servings</span>}
                   </div>
                   <div className="history-tags">
                     <TrafficChip value={entry.cgm2h} />
@@ -279,8 +279,8 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
           ) : (
             <EmptyState
               icon="clock"
-              title="Bu yemek için kayıt yok"
-              text="İlk öğünü eklediğinde hafıza burada görünmeye başlar."
+              title="No logs for this meal"
+              text="Your memory starts appearing here after the first meal log."
             />
           )}
         </div>
@@ -288,15 +288,15 @@ export function MealDetailModal({ open, mealId, onClose, onEdit, onLog }: MealDe
         <div className="modal-actions-row modal-actions-split">
           <button type="button" className="btn btn-quiet danger-text" onClick={handleDelete}>
             <Icon name="trash" size={15} />
-            Yemeği sil
+            Delete meal
           </button>
           <div className="action-group">
             <button type="button" className="btn btn-quiet" onClick={() => onEdit(meal.id)}>
               <Icon name="edit" size={15} />
-              Düzenle
+              Edit
             </button>
             <button type="button" className="btn btn-secondary" onClick={onClose}>
-              Kapat
+              Close
             </button>
           </div>
         </div>

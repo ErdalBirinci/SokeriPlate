@@ -34,9 +34,9 @@ function parseTimestamp(raw: unknown): number | null {
   }
   if (typeof raw !== 'string') return null;
   const value = raw.trim();
-  const turkish = value.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})[ T](\d{1,2}):(\d{2})/);
-  if (turkish) {
-    const [, day, month, year, hour, minute] = turkish;
+  const dayFirst = value.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})[ T](\d{1,2}):(\d{2})/);
+  if (dayFirst) {
+    const [, day, month, year, hour, minute] = dayFirst;
     const date = new Date(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute));
     return Number.isNaN(date.getTime()) ? null : date.getTime();
   }
@@ -49,7 +49,7 @@ function normalizeHeader(value: string): string {
     .replace(/^\uFEFF/, '')
     .replace(/"/g, '')
     .trim()
-    .toLocaleLowerCase('tr-TR');
+    .toLocaleLowerCase('en-US');
 }
 
 function parseJson(text: string): CgmReading[] {
@@ -87,8 +87,8 @@ function parseCsv(text: string): CgmReading[] {
     line.split(delimiter).map((cell) => cell.trim().replace(/^"|"$/g, '')),
   );
   const header = rows[0].map(normalizeHeader);
-  const timeIndex = header.findIndex((cell) => /tarih|zaman|date|time|timestamp/.test(cell));
-  const valueIndex = header.findIndex((cell) => /glucose|sgv|value|değer|mmol/.test(cell));
+  const timeIndex = header.findIndex((cell) => /date|time|timestamp/.test(cell));
+  const valueIndex = header.findIndex((cell) => /glucose|sgv|value|mmol/.test(cell));
   const hasHeader = timeIndex >= 0 && valueIndex >= 0;
   const tIndex = hasHeader ? timeIndex : 0;
   const vIndex = hasHeader ? valueIndex : 1;

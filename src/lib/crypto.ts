@@ -58,7 +58,7 @@ export function isEncryptedEnvelope(value: unknown): value is EncryptedEnvelope 
 
 /** Encrypts the plain backup JSON with a password that never leaves the device. */
 export async function encryptBackupText(plainText: string, password: string): Promise<string> {
-  if (password.length < 8) throw new Error('Şifre en az 8 karakter olmalı.');
+  if (password.length < 8) throw new Error('The password must be at least 8 characters.');
   const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
   const key = await deriveKey(password, salt);
@@ -85,9 +85,9 @@ export async function decryptBackupText(text: string, password: string): Promise
   try {
     raw = JSON.parse(text);
   } catch {
-    throw new Error('Dosya geçerli bir JSON değil.');
+    throw new Error('The file is not valid JSON.');
   }
-  if (!isEncryptedEnvelope(raw)) throw new Error('Bu dosya şifreli bir SokeriPlate yedeği değil.');
+  if (!isEncryptedEnvelope(raw)) throw new Error('This is not an encrypted SokeriPlate backup.');
 
   try {
     const salt = base64ToBytes(raw.salt);
@@ -100,7 +100,7 @@ export async function decryptBackupText(text: string, password: string): Promise
     );
     return new TextDecoder().decode(decrypted);
   } catch {
-    throw new Error('Şifre yanlış veya dosya bozuk.');
+    throw new Error('The password is wrong or the file is damaged.');
   }
 }
 

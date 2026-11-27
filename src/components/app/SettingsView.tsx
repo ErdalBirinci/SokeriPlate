@@ -82,7 +82,7 @@ export function SettingsView() {
     const lowMg = Math.round(toMgdl(num(low, settings.targetLow), unit));
     const highMg = Math.round(toMgdl(num(high, settings.targetHigh), unit));
     if (lowMg <= 40 || highMg > 400 || lowMg >= highMg - 5) {
-      toast('Hedef aralığını kontrol et.', 'error');
+      toast('Check the target range.', 'error');
       return;
     }
     await updateSettings({
@@ -91,26 +91,26 @@ export function SettingsView() {
       targetLow: lowMg,
       targetHigh: highMg,
     });
-    toast('Tercihler kaydedildi.');
+    toast('Preferences saved.');
   };
 
   const exportBackup = () => {
     downloadBackup(meals, entries, settings);
-    toast('JSON yedeği indirildi.');
+    toast('JSON backup downloaded.');
   };
 
   const exportEncrypted = async () => {
     if (backupPassword.length < 8) {
-      toast('Şifre en az 8 karakter olmalı.', 'error');
+      toast('The password must be at least 8 characters.', 'error');
       return;
     }
     setExportingBackup(true);
     try {
       await downloadEncryptedBackup(meals, entries, settings, backupPassword);
       setBackupPassword('');
-      toast('Şifreli yedek indirildi. Şifreyi kaybetme; geri alınamaz.');
+      toast('Encrypted backup downloaded. Do not lose the password; it cannot be recovered.');
     } catch (err) {
-      toast(err instanceof Error ? err.message : 'Yedek oluşturulamadı.', 'error');
+      toast(err instanceof Error ? err.message : 'The backup could not be created.', 'error');
     } finally {
       setExportingBackup(false);
     }
@@ -126,7 +126,7 @@ export function SettingsView() {
       }
       setPendingImport(parseBackup(text));
     } catch (err) {
-      toast(err instanceof Error ? err.message : 'Yedek okunamadı.', 'error');
+      toast(err instanceof Error ? err.message : 'The backup could not be read.', 'error');
     }
   };
 
@@ -143,7 +143,7 @@ export function SettingsView() {
       setPendingImport(parseBackup(plain));
       closeEncrypted();
     } catch (err) {
-      toast(err instanceof Error ? err.message : 'Yedek açılamadı.', 'error');
+      toast(err instanceof Error ? err.message : 'The backup could not be unlocked.', 'error');
     } finally {
       setUnlocking(false);
     }
@@ -155,10 +155,10 @@ export function SettingsView() {
     try {
       await importBackup(pendingImport, mode);
       setPendingImport(null);
-      toast(mode === 'merge' ? 'Yedek mevcut hafızayla birleştirildi.' : 'Yedek geri yüklendi.');
+      toast(mode === 'merge' ? 'Backup merged with your current memory.' : 'Backup restored.');
     } catch (err) {
       // Keep the preview open so the user can retry without picking the file again.
-      toast(err instanceof Error ? err.message : 'Yedek uygulanamadı.', 'error');
+      toast(err instanceof Error ? err.message : 'The backup could not be applied.', 'error');
     } finally {
       setApplyingImport(null);
     }
@@ -167,16 +167,16 @@ export function SettingsView() {
   const importCgm = async (file: File) => {
     try {
       const readings = parseCgmFile(await file.text());
-      if (!readings.length) throw new Error('Dosyada CGM okuması bulunamadı.');
+      if (!readings.length) throw new Error('No CGM readings were found in the file.');
       const suggestions = suggestCgmLabels(entries, readings, settings);
       if (!suggestions.length) {
-        toast('Boş etiketle eşleşen okuma yok (±45 dk).');
+        toast('No readings matched an empty label (±45 min).');
         return;
       }
       const ok = await confirm({
-        title: 'CGM etiketleri doldurulsun mu?',
-        text: `${readings.length} okuma bulundu. ${suggestions.length} boş etiket, en yakın okumayla (±45 dk) doldurulacak. Dolu etiketlere dokunulmaz. Düşük okumalar sarı işaretlenir.`,
-        confirmLabel: 'Etiketleri uygula',
+        title: 'Fill in CGM labels?',
+        text: `${readings.length} readings found. ${suggestions.length} empty labels will be filled with the closest reading (±45 min). Existing labels are left untouched. Low readings are marked yellow.`,
+        confirmLabel: 'Apply labels',
         danger: false,
       });
       if (!ok) return;
@@ -188,44 +188,44 @@ export function SettingsView() {
             : { cgm4h: suggestion.label, cgm4hValue: suggestion.mgdl },
         );
       }
-      toast(`${suggestions.length} etiket CGM verisinden dolduruldu.`);
+      toast(`${suggestions.length} labels filled from CGM data.`);
     } catch (err) {
-      toast(err instanceof Error ? err.message : 'CGM dosyası okunamadı.', 'error');
+      toast(err instanceof Error ? err.message : 'The CGM file could not be read.', 'error');
     }
   };
 
   const handleDemo = async () => {
     const ok = await confirm({
-      title: 'Örnek veriler eklensin mi?',
-      text: '9 örnek yemek ve geçmiş kayıtlar mevcut kayıtlarının yanına eklenir. Dilediğin zaman silebilirsin.',
-      confirmLabel: 'Örnekleri ekle',
+      title: 'Add sample data?',
+      text: '9 sample meals and past logs will be added alongside your current records. You can delete them anytime.',
+      confirmLabel: 'Add samples',
       danger: false,
     });
     if (!ok) return;
     await loadDemo();
-    toast('Örnek hafıza eklendi.');
+    toast('Sample memory added.');
   };
 
   const handleClear = async () => {
     const ok = await confirm({
-      title: 'Tüm kayıtlar silinsin mi?',
-      text: `${meals.length} yemek ve ${entries.length} öğün kaydı bu cihazdan silinecek. Önce JSON yedeği almanı öneririz.`,
-      confirmLabel: 'Her şeyi sil',
+      title: 'Delete all records?',
+      text: `${meals.length} meals and ${entries.length} meal logs will be deleted from this device. We recommend downloading a JSON backup first.`,
+      confirmLabel: 'Delete everything',
     });
     if (!ok) return;
     await clearData();
-    toast('Tüm kayıtlar silindi.');
+    toast('All records deleted.');
   };
 
   const handlePersist = async () => {
     const ok = await requestPersistence();
     await reloadStorage();
-    toast(ok ? 'Kalıcı depolama açıldı.' : 'Tarayıcı kalıcı depolamaya izin vermedi.');
+    toast(ok ? 'Persistent storage enabled.' : 'The browser did not allow persistent storage.');
   };
 
   const handleInstall = async () => {
     const accepted = await promptInstall();
-    toast(accepted ? 'Kurulum başlatıldı.' : 'Kurulum iptal edildi.');
+    toast(accepted ? 'Installation started.' : 'Installation cancelled.');
   };
 
   const quotaPercent = storage.quota ? Math.min(100, (storage.usage / storage.quota) * 100) : 0;
@@ -234,33 +234,33 @@ export function SettingsView() {
     <>
       <div className="page-head">
         <div>
-          <span className="page-eyebrow">Yerel kasa</span>
-          <h1 className="page-title">Ayarlar</h1>
-          <p className="page-sub">Hedefler, yedekleme ve cihaz verileri. Hepsi bu tarayıcıda.</p>
+          <span className="page-eyebrow">Local vault</span>
+          <h1 className="page-title">Settings</h1>
+          <p className="page-sub">Targets, backups and device data. All in this browser.</p>
         </div>
       </div>
 
       <div className="settings-grid">
         <section className="settings-card">
-          <h2>Profil ve hedef aralığı</h2>
-          <p>Etiketler bu aralığa göre yorumlanır. Değişiklikler yalnızca gelecekteki analizleri etkiler.</p>
+          <h2>Profile and target range</h2>
+          <p>Labels are interpreted against this range. Changes only affect future analytics.</p>
           <div className="field">
             <label className="field-label" htmlFor="settings-name">
-              Ad <span className="optional">(isteğe bağlı)</span>
+              Name <span className="optional">(optional)</span>
             </label>
             <input
               id="settings-name"
               className="input"
               value={name}
               maxLength={40}
-              placeholder="örn. Ece"
+              placeholder="e.g. Alex"
               onChange={(event) => setName(event.target.value)}
             />
           </div>
           <div className="field">
-            <span className="field-label">Ölçüm birimi</span>
+            <span className="field-label">Measurement unit</span>
             <Segmented
-              ariaLabel="Ölçüm birimi"
+              ariaLabel="Measurement unit"
               value={unit}
               onChange={changeUnit}
               options={[
@@ -272,7 +272,7 @@ export function SettingsView() {
           <div className="form-grid">
             <div className="field">
               <label className="field-label" htmlFor="settings-low">
-                Alt sınır
+                Lower limit
               </label>
               <div className="input-with-unit">
                 <input
@@ -289,7 +289,7 @@ export function SettingsView() {
             </div>
             <div className="field">
               <label className="field-label" htmlFor="settings-high">
-                Üst sınır
+                Upper limit
               </label>
               <div className="input-with-unit">
                 <input
@@ -306,54 +306,54 @@ export function SettingsView() {
             </div>
           </div>
           <p className="field-hint settings-hint">
-            Şu an: {formatGlucose(settings.targetLow, settings.unit)}–
+            Current: {formatGlucose(settings.targetLow, settings.unit)}–
             {formatGlucose(settings.targetHigh, settings.unit)} {glucoseUnitLabel(settings.unit)}
           </p>
           <div className="settings-actions">
             <button type="button" className="btn btn-primary btn-sm" onClick={saveProfile}>
-              Tercihleri kaydet
+              Save preferences
             </button>
           </div>
         </section>
 
         <section className="settings-card">
-          <h2>Yedekleme</h2>
+          <h2>Backup</h2>
           <p>
-            Verilerin cihazda. JSON yedeği tek dosyadır; başka bir tarayıcıya taşımak veya arşivlemek için kullan.
+            Your data stays on the device. A JSON backup is a single file; use it to move to another browser or archive.
           </p>
           <div className="data-summary">
             <div className="data-row">
-              <span>Yemek</span>
+              <span>Meals</span>
               <b>{meals.length}</b>
             </div>
             <div className="data-row">
-              <span>Öğün kaydı</span>
+              <span>Meal logs</span>
               <b>{entries.length}</b>
             </div>
             <div className="data-row">
-              <span>Etiketli kayıt</span>
+              <span>Labelled logs</span>
               <b>{entries.filter((entry) => entry.cgm2h || entry.cgm4h).length}</b>
             </div>
           </div>
           <div className="field settings-password">
             <label className="field-label" htmlFor="backup-password">
-              Şifreli yedek şifresi
+              Encrypted backup password
             </label>
             <input
               id="backup-password"
               type="password"
               className="input"
               autoComplete="new-password"
-              placeholder="En az 8 karakter"
+              placeholder="At least 8 characters"
               value={backupPassword}
               onChange={(event) => setBackupPassword(event.target.value)}
             />
-            <p className="field-hint">Şifre cihazda saklanmaz. Kaybedersen dosya açılamaz.</p>
+            <p className="field-hint">The password is not stored on the device. If you lose it, the file cannot be opened.</p>
           </div>
           <div className="settings-actions">
             <button type="button" className="btn btn-secondary btn-sm" onClick={exportBackup}>
               <Icon name="download" size={15} />
-              JSON indir
+              Download JSON
             </button>
             <button
               type="button"
@@ -362,7 +362,7 @@ export function SettingsView() {
               disabled={backupPassword.length < 8 || exportingBackup}
             >
               <Icon name="shield" size={15} />
-              {exportingBackup ? 'Hazırlanıyor…' : 'Şifreli indir'}
+              {exportingBackup ? 'Preparing…' : 'Download encrypted'}
             </button>
             <button
               type="button"
@@ -370,7 +370,7 @@ export function SettingsView() {
               onClick={() => fileInput.current?.click()}
             >
               <Icon name="upload" size={15} />
-              Yedekten geri yükle
+              Restore from backup
             </button>
             <input
               ref={fileInput}
@@ -386,20 +386,20 @@ export function SettingsView() {
           </div>
           <p className="settings-footnote">
             <Icon name="shield" size={13} />
-            Yedek dosyası cihazından çıkmaz; yükleme tamamen tarayıcında yapılır.
+            The backup file never leaves your device; the upload happens entirely in your browser.
           </p>
         </section>
 
         <section className="settings-card">
-          <h2>CGM köprüsü</h2>
+          <h2>CGM bridge</h2>
           <p>
-            Nightscout JSON veya tarih/glukoz CSV dosyanı seç. Okumalar cihazdan çıkmaz; yalnızca boş 2. ve 4. saat
-            etiketleri, en yakın okuma ±45 dakika içindeyse doldurulur.
+            Choose a Nightscout JSON or date/glucose CSV file. Readings never leave the device; only empty 2-hour and
+            4-hour labels are filled when the closest reading is within ±45 minutes.
           </p>
           <div className="settings-actions">
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => cgmInput.current?.click()}>
               <Icon name="upload" size={15} />
-              CGM dosyası seç
+              Choose CGM file
             </button>
             <input
               ref={cgmInput}
@@ -415,24 +415,24 @@ export function SettingsView() {
           </div>
           <p className="settings-footnote">
             <Icon name="info" size={13} />
-            Eşleştirme tahmindir; etiketleri uygulamadan önce özet ekranını oku. Bu bir doz veya tedavi önerisi değildir.
+            Matching is an estimate; read the summary screen before applying labels. This is not dose or treatment advice.
           </p>
         </section>
 
         <section className="settings-card">
-          <h2>Cihaz ve depolama</h2>
-          <p>IndexedDB bu tarayıcıda yaklaşık {formatBytes(storage.usage)} kullanıyor.</p>
+          <h2>Device and storage</h2>
+          <p>IndexedDB is using about {formatBytes(storage.usage)} in this browser.</p>
           <div className="storage-visual">
             <div className="storage-visual-head">
-              <span>Yerel kullanım</span>
+              <span>Local usage</span>
               <b>{formatBytes(storage.usage)}</b>
             </div>
             <div className="storage-bar storage-bar-lg">
               <span style={{ width: `${Math.max(2, quotaPercent)}%` }} />
             </div>
             <div className="storage-visual-foot">
-              <span>{storage.quota ? `${formatBytes(storage.quota)} tarayıcı kotası` : 'Kota bilgisi yok'}</span>
-              <span>{storage.persisted ? 'Kalıcı depolama açık' : 'Kalıcı değil'}</span>
+              <span>{storage.quota ? `${formatBytes(storage.quota)} browser quota` : 'No quota information'}</span>
+              <span>{storage.persisted ? 'Persistent storage on' : 'Not persistent'}</span>
             </div>
           </div>
           <div className="settings-actions">
@@ -443,44 +443,44 @@ export function SettingsView() {
               disabled={storage.persisted}
             >
               <Icon name="shield" size={15} />
-              {storage.persisted ? 'Koruma açık' : 'Kalıcı depolama iste'}
+              {storage.persisted ? 'Protection on' : 'Request persistent storage'}
             </button>
             {installable && !isStandalone() && (
               <button type="button" className="btn btn-quiet btn-sm" onClick={handleInstall}>
                 <Icon name="download" size={15} />
-                Uygulamayı yükle
+                Install app
               </button>
             )}
           </div>
           <p className="settings-footnote">
             <Icon name="info" size={13} />
-            Kalıcı depolama, tarayıcının yer açmak için verileri silmesini zorlaştırır. Yedek yine de en güvenli
-            yöntemdir.
+            Persistent storage makes it harder for the browser to clear data to free space. A backup is still the
+            safest option.
           </p>
         </section>
 
         <section className="settings-card">
-          <h2>Veri araçları</h2>
-          <p>Örnek hafızayla denemek veya her şeyi sıfırdan başlatmak için.</p>
+          <h2>Data tools</h2>
+          <p>Try the sample memory or start over from scratch.</p>
           <div className="settings-actions settings-actions-column">
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => setReportOpen(true)}>
               <Icon name="chart" size={15} />
-              Klinik özet / PDF
+              Clinical summary / PDF
             </button>
             <button type="button" className="btn btn-quiet btn-sm" onClick={handleDemo}>
               <Icon name="spark" size={15} />
-              Örnek verileri ekle
+              Add sample data
             </button>
             <button type="button" className="btn btn-quiet btn-sm danger-text" onClick={handleClear}>
               <Icon name="trash" size={15} />
-              Tüm kayıtları sil
+              Delete all records
             </button>
           </div>
           <div className="about-block">
             <Logo compact />
             <div>
               <b>SokeriPlate</b>
-              <span>Sürüm 1.0 · yerel öncelikli PWA</span>
+              <span>Version 1.0 · local-first PWA</span>
             </div>
           </div>
         </section>
@@ -491,11 +491,11 @@ export function SettingsView() {
           <Icon name="info" size={18} />
         </span>
         <div>
-          <h2>Önemli not</h2>
+          <h2>Important note</h2>
           <p>
-            SokeriPlate bir tıbbi cihaz değildir; tanı, tedavi veya insülin dozu önerisi sunmaz. Gösterilen tüm
-            ortalamalar kendi kayıtlarından türetilir ve yalnızca geçmişi özetler. Tedavi kararlarını diyabet
-            ekibinle birlikte ver. Acil durumlarda yerel acil sağlık hizmetlerine başvur.
+            SokeriPlate is not a medical device; it does not provide diagnosis, treatment or insulin dose recommendations.
+            All averages shown come from your own logs and only summarise the past. Make treatment decisions with your
+            diabetes team. In an emergency, contact your local emergency services.
           </p>
         </div>
       </section>
@@ -505,8 +505,8 @@ export function SettingsView() {
         onClose={() => {
           if (!applyingImport) setPendingImport(null);
         }}
-        title="Yedek hazır"
-        subtitle="Nasıl geri yükleneceğini seç."
+        title="Backup ready"
+        subtitle="Choose how to restore it."
         footer={
           <>
             <button
@@ -515,7 +515,7 @@ export function SettingsView() {
               onClick={() => setPendingImport(null)}
               disabled={applyingImport !== null}
             >
-              İptal
+              Cancel
             </button>
             <button
               type="button"
@@ -523,7 +523,7 @@ export function SettingsView() {
               onClick={() => void applyImport('merge')}
               disabled={applyingImport !== null}
             >
-              {applyingImport === 'merge' ? 'Birleştiriliyor…' : 'Mevcutla birleştir'}
+              {applyingImport === 'merge' ? 'Merging…' : 'Merge with current'}
             </button>
             <button
               type="button"
@@ -531,7 +531,7 @@ export function SettingsView() {
               onClick={() => void applyImport('replace')}
               disabled={applyingImport !== null}
             >
-              {applyingImport === 'replace' ? 'Değiştiriliyor…' : 'Yedekle değiştir'}
+              {applyingImport === 'replace' ? 'Replacing…' : 'Replace with backup'}
             </button>
           </>
         }
@@ -540,22 +540,22 @@ export function SettingsView() {
           <div className="import-preview">
             <div className="data-summary">
               <div className="data-row">
-                <span>Yemek</span>
+                <span>Meals</span>
                 <b>{pendingImport.meals.length}</b>
               </div>
               <div className="data-row">
-                <span>Öğün kaydı</span>
+                <span>Meal logs</span>
                 <b>{pendingImport.entries.length}</b>
               </div>
               <div className="data-row">
-                <span>Yedek tarihi</span>
-                <b>{new Date(pendingImport.exportedAt).toLocaleDateString('tr-TR')}</b>
+                <span>Backup date</span>
+                <b>{new Date(pendingImport.exportedAt).toLocaleDateString('en-US')}</b>
               </div>
             </div>
             <p className="settings-footnote">
               <Icon name="info" size={13} />
-              Birleştirme mevcut profili ve hedefleri korur; aynı kimlikli kayıtlarda yedekteki sürüm geçerli olur.
-              Değiştirme, bu cihazdaki tüm kayıtların yerine yedeği koyar.
+              Merging keeps the current profile and targets; for matching IDs, the backup version wins. Replacing
+              puts the backup in place of every record on this device.
             </p>
           </div>
         )}
@@ -564,8 +564,8 @@ export function SettingsView() {
       <Modal
         open={encryptedFile !== null}
         onClose={closeEncrypted}
-        title="Şifreli yedek"
-        subtitle="Dosyayı açmak için yedek şifresini gir."
+        title="Encrypted backup"
+        subtitle="Enter the backup password to open the file."
         footer={
           <>
             <button
@@ -573,7 +573,7 @@ export function SettingsView() {
               className="btn btn-quiet"
               onClick={closeEncrypted}
             >
-              İptal
+              Cancel
             </button>
             <button
               type="button"
@@ -581,14 +581,14 @@ export function SettingsView() {
               onClick={() => void unlockBackup()}
               disabled={!unlockPassword || unlocking}
             >
-              {unlocking ? 'Açılıyor…' : 'Şifreyi çöz'}
+              {unlocking ? 'Unlocking…' : 'Unlock'}
             </button>
           </>
         }
       >
         <div className="field">
           <label className="field-label" htmlFor="unlock-password">
-            Yedek şifresi
+            Backup password
           </label>
           <input
             id="unlock-password"

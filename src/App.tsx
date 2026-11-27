@@ -17,15 +17,15 @@ function UpdateBanner() {
   return (
     <div className="update-banner" role="status">
       <span>
-        <b>Yeni sürüm hazır.</b> Kayıtların yerinde kalır.
+        <b>A new version is ready.</b> Your records stay in place.
       </span>
       <button type="button" className="btn btn-primary btn-sm" onClick={applyServiceWorkerUpdate}>
-        Yenile
+        Refresh
       </button>
       <button
         type="button"
         className="icon-btn"
-        aria-label="Güncelleme bildirimini kapat"
+        aria-label="Dismiss update notification"
         onClick={() => setDismissed(true)}
       >
         ×
@@ -41,8 +41,8 @@ export default function App() {
 
   useEffect(() => {
     document.title = isApp
-      ? 'SokeriPlate — Öğün hafızası'
-      : 'SokeriPlate — Öğünün 4. saatini de hatırla';
+      ? 'SokeriPlate — Meal memory'
+      : 'SokeriPlate — Remember the 4th hour too';
   }, [isApp]);
 
   return (

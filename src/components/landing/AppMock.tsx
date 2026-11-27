@@ -13,7 +13,7 @@ export function AppMock() {
             <Icon name="shield" size={11} />
             sokeriplate.local/app
           </div>
-          <div className="appmock-local">Yerel</div>
+          <div className="appmock-local">Local</div>
         </div>
 
         <div className="appmock-body">
@@ -24,51 +24,51 @@ export function AppMock() {
             </div>
             <div className="ams-nav">
               <span className="is-active">
-                <Icon name="home" size={13} /> Günlük
+                <Icon name="home" size={13} /> Journal
               </span>
               <span>
-                <Icon name="book" size={13} /> Yemekler
+                <Icon name="book" size={13} /> Meals
               </span>
               <span>
-                <Icon name="chart" size={13} /> Analiz
+                <Icon name="chart" size={13} /> Analytics
               </span>
               <span>
-                <Icon name="settings" size={13} /> Ayarlar
+                <Icon name="settings" size={13} /> Settings
               </span>
             </div>
             <div className="ams-note">
               <span className="ams-note-dot" />
-              <b>Yerel kasa</b>
-              <small>128 KB · bu cihazda</small>
+              <b>Local vault</b>
+              <small>128 KB · on this device</small>
             </div>
           </aside>
 
           <div className="appmock-main">
             <div className="ams-head">
               <div>
-                <small>Cuma, 27 Kasım</small>
-                <b>İyi akşamlar, Ece</b>
+                <small>Friday, November 27</small>
+                <b>Good evening, Alex</b>
               </div>
               <span className="ams-btn">
-                <Icon name="plus" size={12} /> Öğün kaydet
+                <Icon name="plus" size={12} /> Log a meal
               </span>
             </div>
 
             <div className="ams-stats">
               <div>
-                <span>30 günde hedefte</span>
+                <span>In range in 30 days</span>
                 <b>72%</b>
-                <em>+8 puan</em>
+                <em>+8 points</em>
               </div>
               <div>
-                <span>Gecikmeli pik</span>
+                <span>Delayed rises</span>
                 <b>6</b>
-                <em>4. saat kaydı</em>
+                <em>4-hour logs</em>
               </div>
               <div>
-                <span>Ortalama bolus</span>
-                <b>5.4 Ü</b>
-                <em>9 yemek</em>
+                <span>Average bolus</span>
+                <b>5.4 U</b>
+                <em>9 meals</em>
               </div>
             </div>
 
@@ -77,17 +77,17 @@ export function AppMock() {
                 <Icon name="bell" size={13} />
               </span>
               <div className="ams-alert-copy">
-                <b>Pizza Margherita · 3–4. saat</b>
-                <small>5 kaydının 4&apos;ünde gecikmeli yükseliş var.</small>
+                <b>Margherita Pizza · 3–4 hour</b>
+                <small>4 of 5 logs show a delayed rise.</small>
               </div>
               <span className="traffic traffic-yellow">
                 <span className="traffic-dot" />
-                İzle
+                Watch
               </span>
             </div>
 
             <div className="ams-section-title">
-              Bugün <span>2 kayıt</span>
+              Today <span>2 logs</span>
             </div>
 
             <div className="ams-rows">
@@ -95,64 +95,64 @@ export function AppMock() {
                 <span className="ams-time">19:20</span>
                 <span className="ams-emoji">🍕</span>
                 <div className="ams-row-main">
-                  <b>Pizza Margherita</b>
-                  <small>58 g KH · 5.8 Ü · çift dalga</small>
+                  <b>Margherita Pizza</b>
+                  <small>58 g carbs · 5.8 U · dual wave</small>
                 </div>
                 <span className="traffic traffic-green">
-                  <span className="traffic-dot" />2s
+                  <span className="traffic-dot" />2h
                 </span>
-                <span className="traffic traffic-empty">4s bekle</span>
+                <span className="traffic traffic-empty">wait 4h</span>
               </div>
               <div className="ams-row">
                 <span className="ams-time">13:05</span>
-                <span className="ams-emoji">🍗</span>
+                <span className="ams-emoji">🍛</span>
                 <div className="ams-row-main">
-                  <b>Izgara Tavuk &amp; Bulgur</b>
-                  <small>46 g KH · 4.6 Ü · standart</small>
+                  <b>Chicken Biryani</b>
+                  <small>64 g carbs · 5.8 U · dual wave</small>
                 </div>
                 <span className="traffic traffic-green">
-                  <span className="traffic-dot" />2s
+                  <span className="traffic-dot" />2h
                 </span>
                 <span className="traffic traffic-green">
-                  <span className="traffic-dot" />4s
+                  <span className="traffic-dot" />4h
                 </span>
               </div>
               <div className="ams-row">
                 <span className="ams-time">08:10</span>
-                <span className="ams-emoji">🥨</span>
+                <span className="ams-emoji">🥑</span>
                 <div className="ams-row-main">
-                  <b>Simit &amp; Beyaz Peynir</b>
-                  <small>47 g KH · 4.5 Ü · standart</small>
+                  <b>Avocado Toast &amp; Egg</b>
+                  <small>34 g carbs · 3.7 U · standard</small>
                 </div>
                 <span className="traffic traffic-yellow">
-                  <span className="traffic-dot" />2s
+                  <span className="traffic-dot" />2h
                 </span>
                 <span className="traffic traffic-yellow">
-                  <span className="traffic-dot" />4s
+                  <span className="traffic-dot" />4h
                 </span>
               </div>
             </div>
 
             <div className="ams-memory">
               <div className="ams-memory-head">
-                <b>Hafıza</b>
-                <small>en yüksek risk</small>
+                <b>Memory</b>
+                <small>highest risk</small>
               </div>
               <div className="ams-memory-row">
                 <span>🍕</span>
                 <div>
-                  <b>Pizza Margherita</b>
-                  <small>4/5 gecikmeli yükseliş · ort. 5.8 Ü</small>
+                  <b>Margherita Pizza</b>
+                  <small>4/5 delayed rises · avg 5.8 U</small>
                 </div>
                 <Ring value={0.33} size={38} thickness={4} tone="peach">
                   33
                 </Ring>
               </div>
               <div className="ams-memory-row">
-                <span>🍗</span>
+                <span>🍛</span>
                 <div>
-                  <b>Izgara Tavuk &amp; Bulgur</b>
-                  <small>4/4 hedefte · ort. 4.6 Ü</small>
+                  <b>Chicken Biryani</b>
+                  <small>4/4 in range · avg 5.8 U</small>
                 </div>
                 <Ring value={1} size={38} thickness={4}>
                   100
@@ -168,8 +168,8 @@ export function AppMock() {
           <Icon name="check" size={13} />
         </span>
         <div>
-          <b>4. saat etiketlendi</b>
-          <small>Pizza · hedef üstü · hafızaya eklendi</small>
+          <b>4-hour labelled</b>
+          <small>Pizza · above target · added to memory</small>
         </div>
       </div>
     </div>

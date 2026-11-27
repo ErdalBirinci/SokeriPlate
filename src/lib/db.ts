@@ -22,7 +22,7 @@ export function openDb(): Promise<IDBDatabase> {
 
   dbPromise = new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
-      reject(new Error('Bu tarayıcı IndexedDB desteği sunmuyor.'));
+      reject(new Error('This browser does not support IndexedDB.'));
       return;
     }
 
@@ -51,8 +51,8 @@ export function openDb(): Promise<IDBDatabase> {
       };
       resolve(db);
     };
-    request.onerror = () => reject(request.error ?? new Error('Veritabanı açılamadı.'));
-    request.onblocked = () => reject(new Error('Veritabanı başka bir sekmede açık.'));
+    request.onerror = () => reject(request.error ?? new Error('The database could not be opened.'));
+    request.onblocked = () => reject(new Error('The database is open in another tab.'));
   });
 
   return dbPromise;
@@ -61,7 +61,7 @@ export function openDb(): Promise<IDBDatabase> {
 function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error('Veritabanı isteği başarısız.'));
+    request.onerror = () => reject(request.error ?? new Error('The database request failed.'));
   });
 }
 
@@ -144,8 +144,8 @@ function writeRecords(tx: IDBTransaction, meals: Meal[], entries: Entry[]): void
 function transactionDone(tx: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error ?? new Error('Değişiklik kaydedilemedi.'));
-    tx.onabort = () => reject(tx.error ?? new Error('Değişiklik iptal edildi.'));
+    tx.onerror = () => reject(tx.error ?? new Error('The change could not be saved.'));
+    tx.onabort = () => reject(tx.error ?? new Error('The change was cancelled.'));
   });
 }
 

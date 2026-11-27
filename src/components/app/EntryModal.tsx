@@ -110,12 +110,12 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
 
   const handleSave = async () => {
     if (!meal) {
-      setError('Önce bir yemek seç ya da yeni bir yemek ekle.');
+      setError('Choose a meal first, or add a new one.');
       return;
     }
     const bolusValue = num(bolus, Number.NaN);
     if (!Number.isFinite(bolusValue) || bolusValue < 0) {
-      setError('Bolus ünitesini gir. Yapmadıysan 0 yazabilirsin.');
+      setError('Enter the bolus units. If you did not take any, enter 0.');
       return;
     }
     setSaving(true);
@@ -139,10 +139,10 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
         },
         existing?.id,
       );
-      toast(existing ? 'Kayıt güncellendi.' : 'Öğün kaydı eklendi.');
+      toast(existing ? 'Log updated.' : 'Meal log added.');
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Kayıt eklenemedi.');
+      setError(err instanceof Error ? err.message : 'The log could not be added.');
       setSaving(false);
     }
   };
@@ -150,29 +150,29 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
   const handleDelete = async () => {
     if (!existing) return;
     const ok = await confirm({
-      title: 'Kayıt silinsin mi?',
-      text: `${existing.mealName} · ${formatDateTime(existing.eatenAt)}. Bu işlem geri alınamaz.`,
-      confirmLabel: 'Kaydı sil',
+      title: 'Delete this log?',
+      text: `${existing.mealName} · ${formatDateTime(existing.eatenAt)}. This cannot be undone.`,
+      confirmLabel: 'Delete log',
     });
     if (!ok) return;
     await deleteEntry(existing.id);
-    toast('Kayıt silindi.');
+    toast('Log deleted.');
     onClose();
   };
 
   if (!meals.length) {
     return (
-      <Modal open={open} onClose={onClose} title="Önce bir yemek ekle" size="sm">
+      <Modal open={open} onClose={onClose} title="Add a meal first" size="sm">
         <p className="confirm-text">
-          Öğün kaydı için en az bir yemek gerekli. Yemeğin makrolarını bir kez gir, sonra her seferinde seç.
+          A meal log needs at least one meal. Enter the meal’s macros once, then pick it each time.
         </p>
         <div className="modal-actions-row">
           <button type="button" className="btn btn-quiet" onClick={onClose}>
-            Kapat
+            Close
           </button>
           <button type="button" className="btn btn-primary" onClick={onCreateMeal}>
             <Icon name="plus" size={16} />
-            Yeni yemek
+            New meal
           </button>
         </div>
       </Modal>
@@ -184,11 +184,11 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
       <Modal
         open={open}
         onClose={onClose}
-        title={existing ? 'Öğün kaydı' : 'Öğün kaydet'}
+        title={existing ? 'Meal log' : 'Log a meal'}
         subtitle={
           existing
             ? `${existing.mealName} · ${formatDateTime(existing.eatenAt)}`
-            : 'Yemek, bolus ve istersen 2./4. saat etiketleri'
+            : 'Meal, bolus and optional 2/4-hour labels'
         }
         size="md"
       >
@@ -198,29 +198,29 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
               <Icon name="bell" size={16} />
             </span>
             <div>
-              <b>4. saat etiketi bekliyor</b>
-              <p>Bu kayıt {Math.floor(ageHours)} saat önce. Gecikmeli pik ancak 4. saatle görünür.</p>
+              <b>Waiting for the 4-hour label</b>
+              <p>This log is {Math.floor(ageHours)} hours old. A delayed rise only shows at the 4-hour mark.</p>
             </div>
           </div>
         )}
 
         <div className="field">
           <div className="field-label-row">
-            <span className="field-label">Yemek</span>
+            <span className="field-label">Meal</span>
             <button type="button" className="mini-link" onClick={onCreateMeal}>
               <Icon name="plus" size={12} />
-              Yeni yemek
+              New meal
             </button>
           </div>
           <select className="input" value={mealId} onChange={(event) => setMealId(event.target.value)}>
             {!mealId && (
               <option value="" disabled>
-                Yemek seç…
+                Choose a meal…
               </option>
             )}
             {meals.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.emoji} {item.name} · {item.carbsG} g KH
+                {item.emoji} {item.name} · {item.carbsG} g carbs
               </option>
             ))}
           </select>
@@ -229,25 +229,25 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
         {macros && (
           <div className="macro-preview">
             <span>
-              <b>{macros.carbs} g</b> karbonhidrat
+              <b>{macros.carbs} g</b> carbs
             </span>
             <span>
               <b>{macros.protein} g</b> protein
             </span>
             <span>
-              <b>{macros.fat} g</b> yağ
+              <b>{macros.fat} g</b> fat
             </span>
             <span>
               <b>{macros.kcal}</b> kcal
             </span>
-            <RiskPill score={score} label={`Pizza Etkisi: ${RISK_LABEL[riskLevel(score)]}`} />
+            <RiskPill score={score} label={`Pizza Effect: ${RISK_LABEL[riskLevel(score)]}`} />
           </div>
         )}
 
         <div className="form-grid">
           <div className="field">
             <label className="field-label" htmlFor="entry-time">
-              Öğün zamanı
+              Meal time
             </label>
             <input
               id="entry-time"
@@ -260,7 +260,7 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
           </div>
           <div className="field">
             <label className="field-label" htmlFor="entry-portion">
-              Porsiyon
+              Portion
             </label>
             <div className="portion-row">
               <input
@@ -292,7 +292,7 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
         <div className="form-grid">
           <div className="field">
             <label className="field-label" htmlFor="entry-bolus">
-              Bolus (ünite)
+              Bolus (units)
             </label>
             <input
               id="entry-bolus"
@@ -302,14 +302,14 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
               max={60}
               step={0.1}
               inputMode="decimal"
-              placeholder="örn. 5.8"
+              placeholder="e.g. 5.8"
               value={bolus}
               onChange={(event) => setBolus(event.target.value)}
             />
           </div>
           <div className="field">
             <label className="field-label" htmlFor="entry-kind">
-              Bolus türü
+              Bolus type
             </label>
             <select
               id="entry-kind"
@@ -330,7 +330,7 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
           <div className="form-grid form-grid-slim">
             <div className="field">
               <label className="field-label" htmlFor="entry-pct">
-                {kind === 'dual' ? 'Uzatılan kısım (%)' : 'Yüzde (%)'}
+                {kind === 'dual' ? 'Extended portion (%)' : 'Percentage (%)'}
               </label>
               <input
                 id="entry-pct"
@@ -344,7 +344,7 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
             </div>
             <div className="field">
               <label className="field-label" htmlFor="entry-hours">
-                Süre (saat)
+                Duration (hours)
               </label>
               <input
                 id="entry-hours"
@@ -363,7 +363,7 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
         <div className="form-grid">
           <div className="field">
             <label className="field-label" htmlFor="entry-prebolus">
-              Pre-bolus (dk önce)
+              Pre-bolus (minutes before)
             </label>
             <input
               id="entry-prebolus"
@@ -372,14 +372,14 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
               min={0}
               max={180}
               inputMode="numeric"
-              placeholder="örn. 15"
+              placeholder="e.g. 15"
               value={preBolus}
               onChange={(event) => setPreBolus(event.target.value)}
             />
-            <p className="field-hint">Yemekten kaç dakika önce uyguladığını yaz; bilmiyorsan boş bırak.</p>
+            <p className="field-hint">Enter how many minutes before the meal you took it; leave blank if unsure.</p>
           </div>
           <div className="field">
-            <span className="field-label">Bağlam</span>
+            <span className="field-label">Context</span>
             <div className="context-chips">
               {(Object.keys(CONTEXT_LABEL) as MealContext[]).map((key) => {
                 const active = context.includes(key);
@@ -406,14 +406,14 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
         <div className="label-block">
           <div className="label-block-head">
             <div>
-              <span className="field-label">CGM etiketleri</span>
-              <p className="field-hint">Şimdi boş bırakabilirsin; günlükte “takip bekleyen” olarak görünür.</p>
+              <span className="field-label">CGM labels</span>
+              <p className="field-hint">You can leave these blank; the log will appear as “waiting for follow-up” in the journal.</p>
             </div>
           </div>
           <div className="traffic-pair">
             <div className="traffic-pair-item">
               <TrafficPicker
-                label="2. saat"
+                label="2-hour"
                 value={cgm2h}
                 onChange={setCgm2h}
                 hint={existing ? formatClock(existing.eatenAt) : undefined}
@@ -422,7 +422,7 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
                 <input
                   type="number"
                   className="input"
-                  placeholder="Ölçüm"
+                  placeholder="Reading"
                   inputMode="decimal"
                   min={0}
                   step={settings.unit === 'mmol' ? 0.1 : 1}
@@ -434,16 +434,16 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
             </div>
             <div className="traffic-pair-item">
               <TrafficPicker
-                label="4. saat"
+                label="4-hour"
                 value={cgm4h}
                 onChange={setCgm4h}
-                hint={waitingFor4h ? 'şimdi etiketle' : undefined}
+                hint={waitingFor4h ? 'label it now' : undefined}
               />
               <div className="value-row">
                 <input
                   type="number"
                   className="input"
-                  placeholder="Ölçüm"
+                  placeholder="Reading"
                   inputMode="decimal"
                   min={0}
                   step={settings.unit === 'mmol' ? 0.1 : 1}
@@ -458,12 +458,12 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
 
         <div className="field">
           <label className="field-label" htmlFor="entry-notes">
-            Not <span className="optional">(isteğe bağlı)</span>
+            Notes <span className="optional">(optional)</span>
           </label>
           <textarea
             id="entry-notes"
             className="input textarea"
-            placeholder="Aktivite, ekstra porsiyon, stres…"
+            placeholder="Activity, extra portion, stress…"
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
           />
@@ -472,7 +472,7 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
         {cgm2h && cgm4h && cgm2h !== 'red' && cgm4h !== 'green' && (
           <div className="inline-note inline-note-warm">
             <Icon name="flame" size={15} />
-            Bu öğün gecikmeli yükseliş olarak işaretlenecek. 2. saat iyiydi, 4. saat hedef üstü.
+            This meal will be marked as a delayed rise. The 2-hour was good; the 4-hour is above target.
           </div>
         )}
 
@@ -486,19 +486,19 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
           {existing ? (
             <button type="button" className="btn btn-quiet danger-text" onClick={handleDelete}>
               <Icon name="trash" size={15} />
-              Sil
+              Delete
             </button>
           ) : (
             <span className="action-hint">
-              {settings.targetLow}–{settings.targetHigh} mg/dL hedef aralığın
+              Your target range: {settings.targetLow}–{settings.targetHigh} mg/dL
             </span>
           )}
           <div className="action-group">
             <button type="button" className="btn btn-quiet" onClick={onClose} disabled={saving}>
-              Vazgeç
+              Cancel
             </button>
             <button type="button" className="btn btn-primary" onClick={handleSave} disabled={saving}>
-              {saving ? 'Kaydediliyor…' : existing ? 'Değişiklikleri kaydet' : 'Öğünü kaydet'}
+              {saving ? 'Saving…' : existing ? 'Save changes' : 'Save meal'}
             </button>
           </div>
         </div>
@@ -506,7 +506,7 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal 
         {existing && (
           <p className="entry-footnote">
             {formatGlucose(settings.targetLow, settings.unit)}–{formatGlucose(settings.targetHigh, settings.unit)}{' '}
-            {glucoseUnitLabel(settings.unit)} hedef aralığı · Ölçümler isteğe bağlıdır.
+            {glucoseUnitLabel(settings.unit)} target range · Readings are optional.
           </p>
         )}
       </Modal>

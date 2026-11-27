@@ -5,17 +5,17 @@ export type RiskLevel = 'low' | 'mid' | 'high';
 export type Confidence = 'none' | 'low' | 'medium' | 'high';
 
 export const CONFIDENCE_LABEL: Record<Confidence, string> = {
-  none: 'Veri yok',
-  low: 'Düşük güven',
-  medium: 'Orta güven',
-  high: 'Yüksek güven',
+  none: 'No data',
+  low: 'Low confidence',
+  medium: 'Medium confidence',
+  high: 'High confidence',
 };
 
 export const CONFIDENCE_HINT: Record<Confidence, string> = {
-  none: 'Henüz iki etiketli kayıt yok; skor yalnızca makro tahmini.',
-  low: '2–3 etiketli kayıt. Kişisel eğilim var ama henüz zayıf.',
-  medium: '4–7 etiketli kayıt. Örüntü belirginleşiyor.',
-  high: '8+ etiketli kayıt. Kişisel örüntü daha güvenilir.',
+  none: 'No paired labels yet; the score is based on macros alone.',
+  low: '2–3 labelled logs. A personal pattern is emerging but still weak.',
+  medium: '4–7 labelled logs. The pattern is becoming clearer.',
+  high: '8+ labelled logs. The personal pattern is more reliable.',
 };
 
 export interface MealInsight {
@@ -92,28 +92,28 @@ export function riskLevel(score: number): RiskLevel {
 }
 
 export const RISK_LABEL: Record<RiskLevel, string> = {
-  low: 'Düşük',
-  mid: 'Orta',
-  high: 'Yüksek',
+  low: 'Low',
+  mid: 'Medium',
+  high: 'High',
 };
 
 function buildAdvice(insight: Omit<MealInsight, 'advice'>): string {
   if (insight.logs === 0) {
-    return 'Henüz kayıt yok. İlk öğünü kaydettiğinde bu yemeğin hafızası oluşmaya başlar.';
+    return 'No logs yet. This meal starts building a memory with your first entry.';
   }
   if (insight.resolved < 2) {
-    return 'Hafıza oluşuyor. İki üç kayıttan sonra bu yemekteki kişisel eğilim netleşecek.';
+    return 'The memory is forming. Two or three logs will reveal this meal’s personal pattern.';
   }
   if (insight.trackedPairs < 2) {
-    return 'Kişisel eğilim için en az iki çift etiket gerekli. 2. ve 4. saat sonuçlarını birlikte işaretle.';
+    return 'At least two paired labels are needed for a personal pattern. Mark the 2-hour and 4-hour results together.';
   }
   if (insight.delayedRate >= 0.5) {
-    return `Dört saatlik ${insight.trackedPairs} kaydın ${insight.delayed} tanesinde gecikmeli yükseliş var. Yemekten 3–4 saat sonrasını özellikle etiketle.`;
+    return `${insight.delayed} of ${insight.trackedPairs} four-hour logs show a delayed rise. Pay special attention to the 3–4 hour window.`;
   }
   if (insight.successRate >= 0.7) {
-    return `${insight.resolved} kaydın ${insight.green} tanesi hedef aralıkta. Bu yemek sende öngörülebilir çalışıyor.`;
+    return `${insight.green} of ${insight.resolved} logs stayed in range. This meal is predictable for you.`;
   }
-  return `${insight.red + insight.yellow} kayıtta hedef dışı seyir var. Porsiyon, bolus zamanı ve 4. saat etiketini birlikte değerlendir.`;
+  return `${insight.red + insight.yellow} logs went out of range. Review portion size, bolus timing and the 4-hour label together.`;
 }
 
 export function mealInsight(meal: Meal, entries: Entry[]): MealInsight {
@@ -175,7 +175,7 @@ export function mealInsight(meal: Meal, entries: Entry[]): MealInsight {
 export function buildInsights(meals: Meal[], entries: Entry[]): MealInsight[] {
   return meals
     .map((meal) => mealInsight(meal, entries))
-    .sort((a, b) => b.riskScore - a.riskScore || b.logs - a.logs || a.name.localeCompare(b.name, 'tr'));
+    .sort((a, b) => b.riskScore - a.riskScore || b.logs - a.logs || a.name.localeCompare(b.name, 'en'));
 }
 
 export function filterByDays(entries: Entry[], days: number | null): Entry[] {
@@ -204,7 +204,7 @@ export interface DelayCell {
   delayed: number;
 }
 
-export const WEEKDAY_SHORT = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+export const WEEKDAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /** 7 days × six 4-hour blocks, based on the local meal time. */
 export function buildDelayHeatmap(entries: Entry[]): DelayCell[] {
@@ -252,10 +252,10 @@ export function overallStats(entries: Entry[], days: number | null): OverallStat
 export type TimeBucket = 'morning' | 'noon' | 'evening' | 'night';
 
 export const BUCKET_LABEL: Record<TimeBucket, string> = {
-  morning: 'Sabah · 05–11',
-  noon: 'Öğle · 11–16',
-  evening: 'Akşam · 16–22',
-  night: 'Gece · 22–05',
+  morning: 'Morning · 05–11',
+  noon: 'Midday · 11–16',
+  evening: 'Evening · 16–22',
+  night: 'Night · 22–05',
 };
 
 export function timeBucket(iso: string): TimeBucket {
@@ -283,8 +283,8 @@ export function bucketStats(entries: Entry[]): BucketStat[] {
 }
 
 export function bolusTimingNote(insight: MealInsight): string {
-  if (!insight.bolusPer10g) return 'Yeterli bolus kaydı yok.';
-  return `10 g karbonhidrat başına geçmiş ortalaman ${insight.bolusPer10g.toFixed(1)} Ü.`;
+  if (!insight.bolusPer10g) return 'Not enough bolus history.';
+  return `Your past average is ${insight.bolusPer10g.toFixed(1)} U per 10 g carbs.`;
 }
 
 export function isHighRisk(insight: MealInsight | undefined): boolean {

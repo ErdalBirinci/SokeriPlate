@@ -4,18 +4,18 @@ export type BolusKind = 'standard' | 'extended' | 'dual';
 
 export type GlucoseUnit = 'mgdl' | 'mmol';
 export type ImportMode = 'replace' | 'merge';
-export type MealContext = 'ev' | 'disari' | 'is' | 'hareket' | 'stres' | 'uyku';
+export type MealContext = 'home' | 'out' | 'office' | 'active' | 'stress' | 'sleep';
 
 export const CONTEXT_LABEL: Record<MealContext, string> = {
-  ev: 'Evde',
-  disari: 'Dışarıda',
-  is: 'İş / okul',
-  hareket: 'Hareketli gün',
-  stres: 'Stresli gün',
-  uyku: 'Az uyku',
+  home: 'At home',
+  out: 'Eating out',
+  office: 'Work / school',
+  active: 'Active day',
+  stress: 'Stressful day',
+  sleep: 'Little sleep',
 };
 
-export type MealCategory = 'kahvalti' | 'ana' | 'atistirma' | 'tatli' | 'icecek' | 'diger';
+export type MealCategory = 'breakfast' | 'main' | 'snack' | 'dessert' | 'drink' | 'other';
 
 export interface Meal {
   id: string;
@@ -85,26 +85,26 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export const CATEGORY_LABEL: Record<MealCategory, string> = {
-  kahvalti: 'Kahvaltılık',
-  ana: 'Ana yemek',
-  atistirma: 'Atıştırmalık',
-  tatli: 'Tatlı',
-  icecek: 'İçecek',
-  diger: 'Diğer',
+  breakfast: 'Breakfast',
+  main: 'Main meal',
+  snack: 'Snack',
+  dessert: 'Dessert',
+  drink: 'Drink',
+  other: 'Other',
 };
 
-export const CATEGORY_ORDER: MealCategory[] = ['ana', 'kahvalti', 'atistirma', 'tatli', 'icecek', 'diger'];
+export const CATEGORY_ORDER: MealCategory[] = ['main', 'breakfast', 'snack', 'dessert', 'drink', 'other'];
 
 export const BOLUS_LABEL: Record<BolusKind, string> = {
-  standard: 'Standart',
-  extended: 'Uzatılmış',
-  dual: 'Çift dalga',
+  standard: 'Standard',
+  extended: 'Extended',
+  dual: 'Dual wave',
 };
 
 export const TRAFFIC_LABEL: Record<TrafficLight, string> = {
-  green: 'Hedefte',
-  yellow: 'Sınırda',
-  red: 'Yüksek',
+  green: 'In range',
+  yellow: 'Borderline',
+  red: 'High',
 };
 
 export const EMOJI_OPTIONS = [
@@ -126,4 +126,6 @@ export const EMOJI_OPTIONS = [
   '🥛',
   '🌯',
   '🥙',
+  '🌮',
+  '🍜',
 ];

@@ -3,23 +3,23 @@ import { Icon, Modal } from '../ui';
 const STEPS = [
   {
     hour: '0',
-    title: 'Öğünü kaydet',
-    text: 'Yemeği seç, porsiyonu ve uyguladığın bolusu yaz. Pre-bolus süresi ve bağlam etiketleri isteğe bağlı.',
+    title: 'Log the meal',
+    text: 'Pick the meal, then enter the portion and the bolus you took. Pre-bolus timing and context tags are optional.',
   },
   {
     hour: '2',
-    title: 'İlk etiketi ver',
-    text: 'Yemekten iki saat sonra sonucu işaretle. Sayıyı da yazarsan CGM köprüsü ileride eşleştirebilir.',
+    title: 'Add the first label',
+    text: 'Mark the result two hours after the meal. Add the number too if you want the CGM bridge to match it later.',
   },
   {
     hour: '4',
-    title: 'Gecikmeli piki yakala',
-    text: 'Dört saat sonra ikinci etiket. 2. saat iyi, 4. saat yüksekse bu bir gecikmeli pik olarak hafızaya işlenir.',
+    title: 'Catch the delayed rise',
+    text: 'Add the second label four hours later. If the 2-hour is good and the 4-hour is high, it is stored as a delayed rise.',
   },
   {
     hour: 'DNA',
-    title: 'Kendi örüntünü gör',
-    text: 'Etiketler biriktikçe yemek kartlarında güven düzeyi, analizde haftalık harita ve yemek DNA’sı açılır.',
+    title: 'See your own pattern',
+    text: 'As labels build up, meal cards show confidence, and analytics unlock the weekly map and meal DNA.',
   },
 ];
 
@@ -28,12 +28,12 @@ export function FourHourGuide({ open, onClose }: { open: boolean; onClose: () =>
     <Modal
       open={open}
       onClose={onClose}
-      title="İlk dört saat rehberi"
-      subtitle="SokeriPlate’in bir öğünü nasıl hatırladığı, dört adımda."
+      title="The first four hours"
+      subtitle="How SokeriPlate remembers a meal, in four steps."
       size="md"
       footer={
         <button type="button" className="btn btn-primary" onClick={onClose}>
-          Anladım, başlayalım
+          Got it, let’s start
         </button>
       }
     >
@@ -50,7 +50,7 @@ export function FourHourGuide({ open, onClose }: { open: boolean; onClose: () =>
       </ol>
       <p className="settings-footnote">
         <Icon name="shield" size={13} />
-        Bu rehber yalnızca uygulamanın nasıl çalıştığını anlatır; doz veya tedavi önerisi vermez.
+        This guide only explains how the app works; it does not recommend doses or treatment.
       </p>
     </Modal>
   );

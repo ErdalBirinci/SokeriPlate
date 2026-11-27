@@ -226,7 +226,7 @@ export function Modal({
             </h2>
             {subtitle && <p className="modal-sub">{subtitle}</p>}
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Kapat">
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
             <Icon name="close" size={18} />
           </button>
         </div>
@@ -327,14 +327,14 @@ export function Segmented<T extends string>({
 /* ---------------------------------------------------------------- traffic */
 
 const TRAFFIC_SHORT: Record<TrafficLight, string> = {
-  green: 'Yeşil',
-  yellow: 'Sarı',
-  red: 'Kırmızı',
+  green: 'Green',
+  yellow: 'Yellow',
+  red: 'Red',
 };
 
 export function TrafficChip({ value, muted = false }: { value: TrafficLight | null; muted?: boolean }) {
   if (!value) {
-    return <span className="traffic traffic-empty">{muted ? 'Etiket yok' : 'Bekliyor'}</span>;
+    return <span className="traffic traffic-empty">{muted ? 'No label' : 'Waiting'}</span>;
   }
   return (
     <span className={`traffic traffic-${value}`}>
@@ -356,9 +356,9 @@ export function TrafficPicker({
   hint?: string;
 }) {
   const options: Array<{ key: TrafficLight; label: string; sub: string }> = [
-    { key: 'green', label: 'Yeşil', sub: TRAFFIC_LABEL.green },
-    { key: 'yellow', label: 'Sarı', sub: TRAFFIC_LABEL.yellow },
-    { key: 'red', label: 'Kırmızı', sub: TRAFFIC_LABEL.red },
+    { key: 'green', label: 'Green', sub: TRAFFIC_LABEL.green },
+    { key: 'yellow', label: 'Yellow', sub: TRAFFIC_LABEL.yellow },
+    { key: 'red', label: 'Red', sub: TRAFFIC_LABEL.red },
   ];
   return (
     <div className="traffic-field">
@@ -544,8 +544,8 @@ export function ConfirmDialog({
   open,
   title,
   text,
-  confirmLabel = 'Sil',
-  cancelLabel = 'Vazgeç',
+  confirmLabel = 'Delete',
+  cancelLabel = 'Cancel',
   danger = true,
   onConfirm,
   onCancel,

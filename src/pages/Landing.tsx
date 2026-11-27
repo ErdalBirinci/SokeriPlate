@@ -6,52 +6,52 @@ import { Icon, Logo, Ring, type IconName } from '../components/ui';
 import { navigate } from '../lib/router';
 
 const NAV_LINKS = [
-  { href: '#pizza-etkisi', label: 'Pizza Etkisi' },
-  { href: '#nasil-calisir', label: 'Nasıl çalışır' },
-  { href: '#ozellikler', label: 'Özellikler' },
-  { href: '#gizlilik', label: 'Gizlilik' },
-  { href: '#sss', label: 'SSS' },
+  { href: '#pizza-effect', label: 'Pizza Effect' },
+  { href: '#how-it-works', label: 'How it works' },
+  { href: '#features', label: 'Features' },
+  { href: '#privacy', label: 'Privacy' },
+  { href: '#faq', label: 'FAQ' },
 ];
 
 const MARQUEE_MEALS = [
-  '🍕 Pizza Margherita',
-  '🍝 Makarna Bolonez',
-  '🫓 Lahmacun',
-  '🍛 Kuru Fasulye & Pilav',
-  '🍣 Sushi · 8 parça',
-  '🥨 Simit & Peynir',
-  '🍗 Izgara Tavuk & Bulgur',
-  '🥣 Mercimek Çorbası',
-  '🍓 Yoğurtlu Meyve Kâsesi',
-  '🍔 Ev yapımı burger',
+  '🍕 Margherita Pizza',
+  '🍛 Chicken Biryani',
+  '🍝 Pasta Bolognese',
+  '🌮 Beef Tacos',
+  '🍣 Salmon Sushi',
+  '🥗 Greek Salad & Pita',
+  '🍜 Pad Thai',
+  '🥑 Avocado Toast & Egg',
+  '🍓 Berry Yogurt Bowl',
+  '🍔 Homemade burger',
 ];
 
 const STORY_NOTES = [
   {
-    title: '2. saat · iyi görünüyor',
-    text: 'Standart bolus çalıştı, etiket yeşil. Eğri düz ve güven verici.',
+    title: '2-hour · looks good',
+    text: 'The standard bolus worked and the label is green. The curve is flat and reassuring.',
   },
   {
-    title: '3–4. saat · gecikmeli pik',
-    text: 'Yağ ve protein karbonhidratın emilimini geciktirdi. Bolusun etkisi bitti, yükseliş yeni başladı.',
+    title: '3–4 hour · delayed rise',
+    text: 'Fat and protein slowed carb absorption. The bolus has worn off, and the rise is just beginning.',
   },
   {
-    title: 'Sonraki sefer · kişisel hafıza',
-    text: 'SokeriPlate aynı yemekteki gecikme oranını ve ortalama bolusunu hatırlatır. Tahmin değil, geçmiş.',
+    title: 'Next time · personal memory',
+    text: 'SokeriPlate shows the delayed-rise rate and average bolus for the same meal. Not a guess; your history.',
   },
 ];
 
 const STEPS = [
   {
     number: '01',
-    title: 'Öğünü bir kez tanımla',
-    text: 'Yemeğin karbonhidrat, protein ve yağ değerlerini gir. Porsiyon etiketiyle birlikte kütüphanende kalsın.',
+    title: 'Define the meal once',
+    text: 'Enter the meal’s carbs, protein and fat. Keep it in your library with a portion label.',
     art: (
       <div className="step-art step-art-meal">
         <span className="step-emoji">🍕</span>
         <div className="step-macro">
-          <span>58 g KH</span>
-          <span>17 g yağ</span>
+          <span>58 g carbs</span>
+          <span>17 g fat</span>
           <span>16 g protein</span>
         </div>
       </div>
@@ -59,28 +59,28 @@ const STEPS = [
   },
   {
     number: '02',
-    title: 'Bolusu ve saatini yaz',
-    text: 'Standart, uzatılmış ya da çift dalga. Kaç ünite yaptığını ve öğünün saatini kaydet.',
+    title: 'Log the bolus and time',
+    text: 'Standard, extended or dual wave. Record how many units you took and when you ate.',
     art: (
       <div className="step-art step-art-bolus">
         <div className="step-bolus-value">
-          5.8<small>Ü</small>
+          5.8<small>U</small>
         </div>
-        <span className="step-bolus-tag">çift dalga · %35 / 3 sa</span>
+        <span className="step-bolus-tag">dual wave · 35% / 3 hr</span>
       </div>
     ),
   },
   {
     number: '03',
-    title: '2. ve 4. saati etiketle',
-    text: 'Yeşil, sarı, kırmızı. Tek dokunuş. Uygulama hangi öğünlerin takip beklediğini kendisi hatırlatır.',
+    title: 'Label the 2nd and 4th hour',
+    text: 'Green, yellow, red. One tap. The app remembers which meals need follow-up.',
     art: (
       <div className="step-art step-art-tags">
         <span className="traffic traffic-green">
-          <span className="traffic-dot" />2s · Yeşil
+          <span className="traffic-dot" />2h · Green
         </span>
         <span className="traffic traffic-red">
-          <span className="traffic-dot" />4s · Yüksek
+          <span className="traffic-dot" />4h · High
         </span>
       </div>
     ),
@@ -94,8 +94,8 @@ const FEATURES: Array<{
   className: string;
 }> = [
   {
-    title: 'Pizza Etkisi skoru',
-    text: 'Makro yükü ile kendi 4. saat sonuçlarını tek bir 0–100 risk skorunda birleştirir. Kayıt arttıkça kişiselleşir.',
+    title: 'Pizza Effect score',
+    text: 'Combines macro load with your own 4-hour results into one 0–100 risk score. It becomes more personal as logs grow.',
     className: 'bento-wide',
     art: (
       <div className="bento-art bento-art-score">
@@ -103,16 +103,16 @@ const FEATURES: Array<{
           74
         </Ring>
         <div className="bento-score-notes">
-          <span>Makro yükü</span>
-          <strong>Yüksek</strong>
-          <em>Geçmiş: 4/5 gecikmeli</em>
+          <span>Macro load</span>
+          <strong>High</strong>
+          <em>History: 4/5 delayed</em>
         </div>
       </div>
     ),
   },
   {
-    title: 'Gecikmeli pik uyarısı',
-    text: 'Yüksek riskli bir öğünden sonra 3–4. saat aralığını hatırlatır. Etiket bekleyen kayıtlar günlükte görünür.',
+    title: 'Delayed-rise warning',
+    text: 'Reminds you about the 3–4 hour window after a high-risk meal. Logs waiting for labels appear in the journal.',
     className: 'bento-wide',
     art: (
       <div className="bento-art bento-art-alert">
@@ -121,61 +121,61 @@ const FEATURES: Array<{
             <Icon name="bell" size={14} />
           </span>
           <div>
-            <strong>3–4. saat</strong>
-            <small>Gecikmeli pik riski</small>
+            <strong>3–4 hour</strong>
+            <small>Delayed-rise risk</small>
           </div>
           <span className="traffic traffic-red">
             <span className="traffic-dot" />
-            Yüksek
+            High
           </span>
         </div>
         <div className="mini-timeline">
-          <span className="is-done">0s</span>
-          <span className="is-done">2s</span>
-          <span className="is-hot">4s</span>
+          <span className="is-done">0h</span>
+          <span className="is-done">2h</span>
+          <span className="is-hot">4h</span>
         </div>
       </div>
     ),
   },
   {
-    title: 'Bolus hafızası',
-    text: 'Aynı yemekte geçmişte kaç ünite yaptığını, 10 g karbonhidrat başına ortalamanı gösterir. Reçete değil, kendi kaydın.',
+    title: 'Bolus memory',
+    text: 'Shows how many units you took for the same meal before, and your average per 10 g carbs. Not a prescription; your own record.',
     className: '',
     art: (
       <div className="bento-art bento-art-bolus">
         <div className="mini-bolus-row">
           <span>🍕 Pizza</span>
-          <b>5.8 Ü</b>
+          <b>5.8 U</b>
         </div>
         <div className="mini-bolus-row">
-          <span>🍗 Tavuk</span>
-          <b>4.6 Ü</b>
+          <span>🍛 Biryani</span>
+          <b>4.6 U</b>
         </div>
         <div className="mini-bolus-row muted">
-          <span>🍝 Makarna</span>
-          <b>6.2 Ü</b>
+          <span>🍝 Pasta</span>
+          <b>6.2 U</b>
         </div>
       </div>
     ),
   },
   {
-    title: 'İki etiket, tek bakış',
-    text: '2. saat ve 4. saat sonucu ayrı ayrı. Gecikmeli yükselişi ilk iki saatlik iyi sonuçtan ayırt edebilirsin.',
+    title: 'Two labels, one glance',
+    text: 'The 2-hour and 4-hour results are separate. You can tell a delayed rise apart from a good first two hours.',
     className: '',
     art: (
       <div className="bento-art bento-art-tags">
         <div className="tag-hour">
-          <span>2. saat</span>
+          <span>2-hour</span>
           <span className="traffic traffic-green">
             <span className="traffic-dot" />
-            Yeşil
+            Green
           </span>
         </div>
         <div className="tag-hour">
-          <span>4. saat</span>
+          <span>4-hour</span>
           <span className="traffic traffic-yellow">
             <span className="traffic-dot" />
-            Sarı
+            Yellow
           </span>
         </div>
         <div className="tag-arrow">
@@ -185,19 +185,19 @@ const FEATURES: Array<{
     ),
   },
   {
-    title: 'Yerel kasa + JSON yedek',
-    text: 'Veriler IndexedDB’de. İstediğin an tek dosya olarak dışa aktar, başka bir tarayıcıya taşı. Hesap gerekmez.',
+    title: 'Local vault + JSON backup',
+    text: 'Data lives in IndexedDB. Export it as a single file anytime and move it to another browser. No account needed.',
     className: '',
     art: (
       <div className="bento-art bento-art-local">
         <div className="mini-device">
           <Icon name="device" size={20} />
-          <span>Bu tarayıcı</span>
+          <span>This browser</span>
           <b>128 KB</b>
         </div>
         <div className="mini-file">
           <Icon name="download" size={15} />
-          sokeriplate-yedek.json
+          sokeriplate-backup.json
         </div>
       </div>
     ),
@@ -207,80 +207,80 @@ const FEATURES: Array<{
 const MEMORY_CARDS = [
   {
     emoji: '🍕',
-    name: 'Pizza Margherita',
-    tag: 'Gecikmeli pik',
+    name: 'Margherita Pizza',
+    tag: 'Delayed rise',
     tone: 'peach' as const,
     rate: 0.33,
-    rows: ['5 kayıt · 4 gecikmeli', 'Genelde 2. saat yeşil', 'Ort. bolus 5.8 Ü'],
-    note: '4. saat etiketini eklemek bu yemeğin tahminini güçlendiriyor.',
+    rows: ['5 logs · 4 delayed', 'Usually green at 2 hours', 'Avg bolus 5.8 U'],
+    note: 'Adding the 4-hour label strengthens this meal’s prediction.',
   },
   {
-    emoji: '🍗',
-    name: 'Izgara Tavuk & Bulgur',
-    tag: 'Öngörülebilir',
+    emoji: '🍛',
+    name: 'Chicken Biryani',
+    tag: 'Predictable',
     tone: 'mint' as const,
     rate: 1,
-    rows: ['4 kayıt · 4 hedefte', 'Gecikmeli yükseliş yok', 'Ort. bolus 4.6 Ü'],
-    note: 'Aynı porsiyon ve bolusla tekrar edilebilir bir öğün.',
+    rows: ['4 logs · 4 in range', 'No delayed rises', 'Avg bolus 4.6 U'],
+    note: 'A repeatable meal with the same portion and bolus.',
   },
   {
-    emoji: '🥣',
-    name: 'Mercimek Çorbası',
-    tag: 'Dengeli',
+    emoji: '🍜',
+    name: 'Pad Thai',
+    tag: 'Balanced',
     tone: 'mint' as const,
     rate: 0.75,
-    rows: ['4 kayıt · 3 hedefte', 'Lif yükü yüksek', 'Ort. bolus 4.8 Ü'],
-    note: 'Ekmek miktarı değiştiğinde sonuç da değişiyor.',
+    rows: ['4 logs · 3 in range', 'High fiber load', 'Avg bolus 4.8 U'],
+    note: 'The result changes when the noodle portion changes.',
   },
 ];
 
 const FAQS = [
   {
-    q: 'Verilerim tam olarak nerede saklanıyor?',
-    a: 'Öğünler, boluslar ve etiketler yalnızca bu tarayıcının IndexedDB veritabanında tutulur. SokeriPlate’in bir sunucusu, hesabı veya senkronizasyonu yoktur; öğün verisi hiçbir yere gönderilmez.',
+    q: 'Where exactly is my data stored?',
+    a: 'Meals, boluses and labels are kept only in this browser’s IndexedDB database. SokeriPlate has no server, account or sync; meal data is never sent anywhere.',
   },
   {
-    q: 'Hesap açmam veya e-posta vermem gerekiyor mu?',
-    a: 'Hayır. İlk açılışta yalnızca hedef aralığını ve tercih ettiğin birimi seçersin. İsim vermek isteğe bağlıdır.',
+    q: 'Do I need an account or email?',
+    a: 'No. On first launch you only choose a target range and preferred unit. A name is optional.',
   },
   {
-    q: 'Bolus dozu öneriyor mu?',
-    a: 'Hayır. Gösterilen değerler yalnızca kendi geçmiş kayıtlarının ortalamasıdır; tıbbi tavsiye veya doz önerisi değildir. İnsülin dozlarını her zaman diyabet ekibinle birlikte belirle.',
+    q: 'Does it recommend bolus doses?',
+    a: 'No. The values shown are only averages of your own past logs; they are not medical advice or dose recommendations. Always set insulin doses with your diabetes team.',
   },
   {
-    q: 'Telefonum ve bilgisayarım arasında senkron var mı?',
-    a: 'Bilerek yok. Yerel öncelikli tasarım, verinin cihazdan çıkmamasını garanti eder. Cihaz değiştirmek istersen JSON yedeğini indirip yeni cihazda geri yükleyebilirsin.',
+    q: 'Is there sync between my phone and computer?',
+    a: 'Deliberately not. The local-first design guarantees your data never leaves the device. To change devices, download a JSON backup and restore it on the new one.',
   },
   {
-    q: 'Tarayıcı verilerini silersem ne olur?',
-    a: 'Kayıtlar tarayıcıyla birlikte silinir. Önemli veriler için birkaç haftada bir JSON yedeği almanı öneririz. Uygulama, kalıcı depolama izni isteyerek beklenmedik temizliğe karşı ek koruma sağlar.',
+    q: 'What happens if I clear my browser data?',
+    a: 'Your records are deleted with the browser data. For important data, we recommend a JSON backup every few weeks. The app can request persistent storage for extra protection against unexpected cleanup.',
   },
   {
-    q: 'CGM cihazıma bağlanıyor mu?',
-    a: 'Bu sürümde hayır. Sonuçları sen etiketlersin; bu sayede uygulama yalnızca ihtiyaç duyduğu üç bilgiyi ister ve bağlantı kurulumu gerektirmez.',
+    q: 'Does it connect to my CGM?',
+    a: 'Not in this version. You add the labels yourself, so the app asks only for the three things it needs and requires no device setup.',
   },
   {
-    q: 'İnternet olmadan çalışır mı?',
-    a: 'İlk açılıştan sonra evet. Uygulama kurulabilir bir PWA olarak önbelleğe alınır; uçak modunda da günlük tutmaya devam edebilirsin.',
+    q: 'Does it work without internet?',
+    a: 'Yes, after the first launch. The app is cached as an installable PWA, so you can keep logging in airplane mode.',
   },
 ];
 
 const FOOTER_LINKS: Array<{ title: string; links: Array<{ label: string; href: string; external?: boolean }> }> = [
   {
-    title: 'Ürün',
+    title: 'Product',
     links: [
-      { label: 'Günlüğü aç', href: '/app/' },
-      { label: 'Pizza Etkisi', href: '#pizza-etkisi' },
-      { label: 'Özellikler', href: '#ozellikler' },
-      { label: 'SSS', href: '#sss' },
+      { label: 'Open journal', href: '/app/' },
+      { label: 'Pizza Effect', href: '#pizza-effect' },
+      { label: 'Features', href: '#features' },
+      { label: 'FAQ', href: '#faq' },
     ],
   },
   {
-    title: 'Veri',
+    title: 'Data',
     links: [
-      { label: 'Yerel öncelikli', href: '#gizlilik' },
-      { label: 'JSON yedeği', href: '#ozellikler' },
-      { label: 'Analiz', href: '/app/?tab=analiz' },
+      { label: 'Local-first', href: '#privacy' },
+      { label: 'JSON backup', href: '#features' },
+      { label: 'Analytics', href: '/app/?tab=analytics' },
     ],
   },
 ];
@@ -326,10 +326,10 @@ export function Landing() {
 
       <header className="nav">
         <div className="container nav-inner">
-          <button type="button" className="logo-button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="SokeriPlate ana sayfa">
+          <button type="button" className="logo-button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="SokeriPlate home">
             <Logo />
           </button>
-          <nav className="nav-links" aria-label="Ana menü">
+          <nav className="nav-links" aria-label="Main menu">
             {NAV_LINKS.map((link) => (
               <a key={link.href} href={link.href}>
                 {link.label}
@@ -339,10 +339,10 @@ export function Landing() {
           <div className="nav-actions">
             <span className="nav-local">
               <span className="nav-local-dot" />
-              Hesapsız · yerel
+              No account · local
             </span>
             <button type="button" className="btn btn-primary btn-sm" onClick={() => openApp()}>
-              Uygulamayı aç
+              Open app
               <Icon name="arrow" size={15} />
             </button>
           </div>
@@ -354,25 +354,25 @@ export function Landing() {
           <div className="hero-copy">
             <span className="eyebrow">
               <span className="eyebrow-dot" />
-              T1D için kişisel öğün hafızası
+              Personal meal memory for T1D
             </span>
             <h1 className="hero-title">
-              Öğününün <em>4. saatini</em>
+              Remember the <em>4th hour</em>
               <br />
-              de hatırla.
+              of your meal.
             </h1>
             <p className="hero-lede">
-              Yağ ve proteini yüksek yemekler 3–4 saat sonra sürpriz yapar. SokeriPlate her öğünü, bolusu ve 2./4. saat
-              sonucunu kaydeder; aynı yemeği bir dahaki sefere <strong>senin geçmişin</strong> konuşur.
+              High-fat, high-protein meals can surprise you 3–4 hours later. SokeriPlate logs every meal, bolus and
+              2/4-hour result; next time, <strong>your own history</strong> does the talking.
             </p>
 
             <div className="hero-cta">
               <button type="button" className="btn btn-primary btn-lg" onClick={() => openApp()}>
-                Günlüğümü aç
+                Open my journal
                 <Icon name="arrow" size={17} />
               </button>
-              <a className="btn btn-secondary btn-lg" href="#pizza-etkisi">
-                Pizza Etkisi nasıl çalışır?
+              <a className="btn btn-secondary btn-lg" href="#pizza-effect">
+                How does the Pizza Effect work?
               </a>
             </div>
 
@@ -381,34 +381,34 @@ export function Landing() {
                 <span className="point-check">
                   <Icon name="check" size={12} />
                 </span>
-                Kayıt yok, e-posta yok
+                No sign-up, no email
               </li>
               <li>
                 <span className="point-check">
                   <Icon name="check" size={12} />
                 </span>
-                Veriler bu tarayıcıda
+                Data stays in this browser
               </li>
               <li>
                 <span className="point-check">
                   <Icon name="check" size={12} />
                 </span>
-                Çevrimdışı çalışır
+                Works offline
               </li>
             </ul>
 
             <div className="hero-metrics">
               <div>
                 <strong>25–30</strong>
-                <span>yıl içinde dönen yemek</span>
+                <span>meals that repeat over years</span>
               </div>
               <div>
                 <strong>2 + 4</strong>
-                <span>saatlik kişisel etiket</span>
+                <span>hour personal labels</span>
               </div>
               <div>
                 <strong>0</strong>
-                <span>sunucuya giden veri</span>
+                <span>data sent to a server</span>
               </div>
             </div>
           </div>
@@ -416,10 +416,10 @@ export function Landing() {
           <HeroArt />
         </section>
 
-        <div className="marquee" aria-label="SokeriPlate hafızasındaki yemekler">
+        <div className="marquee" aria-label="Meals in SokeriPlate memory">
           <div className="marquee-label">
             <Icon name="spark" size={13} />
-            Hafızada tutulan öğünler
+            Meals kept in memory
           </div>
           <div className="marquee-track">
             {[...MARQUEE_MEALS, ...MARQUEE_MEALS].map((meal, index) => (
@@ -430,14 +430,14 @@ export function Landing() {
           </div>
         </div>
 
-        <section id="pizza-etkisi" className="section">
+        <section id="pizza-effect" className="section">
           <div className="container story-grid">
             <div className="story-copy reveal">
-              <span className="section-eyebrow">Pizza Etkisi</span>
-              <h2 className="section-title">İlk iki saat iyi görünüp üçüncü saatte bozulan eğri.</h2>
+              <span className="section-eyebrow">Pizza Effect</span>
+              <h2 className="section-title">The curve that looks fine for two hours, then rises at three.</h2>
               <p className="section-sub">
-                Yağ ve protein mide boşalmasını yavaşlatır. Karbonhidrat bağırsağa daha geç ulaşır: standart bolusun etkisi
-                biterken yükseliş yeni başlar. Bu bir istisna değil, aynı yemekte tekrar eden bir örüntüdür.
+                Fat and protein slow gastric emptying. Carbs reach the gut later: just as the standard bolus wears off,
+                the rise begins. This is not an exception; it is a pattern that repeats with the same meal.
               </p>
               <ol className="story-notes">
                 {STORY_NOTES.map((note, index) => (
@@ -452,53 +452,53 @@ export function Landing() {
               </ol>
               <p className="story-footnote">
                 <Icon name="info" size={14} />
-                Grafik örnektir; kendi eğrini yalnızca kendi kayıtlarınla oluşturursun.
+                The chart is an example; your own curve comes only from your own logs.
               </p>
             </div>
 
             <div className="curve-panel reveal" style={{ transitionDelay: '120ms' }}>
               <div className="curve-head">
                 <div>
-                  <span className="curve-kicker">Örnek seyir</span>
-                  <h3>Pizza sonrası 4 saat</h3>
+                  <span className="curve-kicker">Sample course</span>
+                  <h3>4 hours after pizza</h3>
                 </div>
                 <div className="curve-legend">
                   <span className="lg lg-actual" />
-                  Gerçek
+                  Actual
                   <span className="lg lg-expected" />
-                  Beklenen
+                  Expected
                 </div>
               </div>
               <GlucoseCurve />
               <div className="curve-foot">
                 <span className="curve-foot-chip">
                   <span className="traffic-dot" />
-                  2. saat yeşil
+                  2-hour green
                 </span>
                 <span className="curve-foot-chip hot">
                   <span className="traffic-dot" />
-                  4. saat hedef üstü
+                  4-hour above target
                 </span>
-                <span className="curve-foot-note">Hedef aralık 70–180 mg/dL</span>
+                <span className="curve-foot-note">Target range 70–180 mg/dL</span>
               </div>
               <div className="curve-float">
                 <Icon name="flame" size={16} />
                 <div>
                   <b>+70 mg/dL</b>
-                  <span>gecikmeli yükseliş</span>
+                  <span>delayed rise</span>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <section id="nasil-calisir" className="section section-how">
+        <section id="how-it-works" className="section section-how">
           <div className="container">
             <div className="section-head reveal">
-              <span className="section-eyebrow">Nasıl çalışır</span>
-              <h2 className="section-title">Üç adım, her öğünde 30 saniye.</h2>
+              <span className="section-eyebrow">How it works</span>
+              <h2 className="section-title">Three steps, 30 seconds per meal.</h2>
               <p className="section-sub">
-                Günlük tutmak zor değil; doğru üç bilgiyi tutmak önemli. SokeriPlate bunun için tasarlandı.
+                Logging is not hard; logging the right three things matters. SokeriPlate was designed for exactly that.
               </p>
             </div>
             <div className="steps">
@@ -519,13 +519,13 @@ export function Landing() {
           </div>
         </section>
 
-        <section id="ozellikler" className="section">
+        <section id="features" className="section">
           <div className="container">
             <div className="section-head reveal">
-              <span className="section-eyebrow">Özellikler</span>
-              <h2 className="section-title">Hafıza büyüdükçe tahmin küçülür.</h2>
+              <span className="section-eyebrow">Features</span>
+              <h2 className="section-title">The more memory grows, the less you guess.</h2>
               <p className="section-sub">
-                Tek bir öğünün sonucu tesadüf olabilir. Aynı yemeğin beşinci kaydı ise senin için bir kural.
+                One meal’s result can be chance. The fifth log of the same meal becomes a rule for you.
               </p>
             </div>
             <div className="bento">
@@ -547,11 +547,11 @@ export function Landing() {
         <section className="section product-section">
           <div className="container">
             <div className="section-head reveal">
-              <span className="section-eyebrow">Günlük</span>
-              <h2 className="section-title">Sabah simitten akşam pizzasına kadar tek ekran.</h2>
+              <span className="section-eyebrow">Journal</span>
+              <h2 className="section-title">One screen from morning toast to evening pizza.</h2>
               <p className="section-sub">
-                Bugünün kayıtları, takip bekleyen etiketler ve en riskli yemeklerin aynı yerde. Yeni bir sekme, yeni bir
-                hesap, yeni bir alışkanlık yok.
+                Today’s logs, labels waiting for follow-up and your riskiest meals in one place. No new tab, no new
+                account, no new habit.
               </p>
             </div>
             <div className="reveal">
@@ -560,18 +560,18 @@ export function Landing() {
             <div className="product-points">
               <div>
                 <Icon name="clock" size={17} />
-                <b>Takip kuyruğu</b>
-                <span>2. ve 4. saati gelen öğünler günlükte bekler, kaçırmazsın.</span>
+                <b>Follow-up queue</b>
+                <span>Meals due for a 2-hour or 4-hour label wait in the journal, so you do not miss them.</span>
               </div>
               <div>
                 <Icon name="chart" size={17} />
-                <b>Kişisel analiz</b>
-                <span>Hangi yemek, hangi saat, kaç gecikmeli pik. Hepsi kendi verinden.</span>
+                <b>Personal analytics</b>
+                <span>Which meal, which hour, how many delayed rises. All from your own data.</span>
               </div>
               <div>
                 <Icon name="device" size={17} />
-                <b>Kurulabilir uygulama</b>
-                <span>Ana ekrana ekle, internet olmadan da aç. Tarayıcı yeterli.</span>
+                <b>Installable app</b>
+                <span>Add it to your home screen and open it without internet. A browser is enough.</span>
               </div>
             </div>
           </div>
@@ -580,10 +580,10 @@ export function Landing() {
         <section className="section">
           <div className="container">
             <div className="section-head reveal">
-              <span className="section-eyebrow">Kişisel hafıza</span>
-              <h2 className="section-title">“Bu yemek bende ne yapıyor?” sorusunun cevabı.</h2>
+              <span className="section-eyebrow">Personal memory</span>
+              <h2 className="section-title">The answer to “What does this meal do to me?”</h2>
               <p className="section-sub">
-                Her yemek kartı; başarı oranını, gecikmeli pik eğilimini ve geçmiş bolus ortalamanı gösterir.
+                Every meal card shows its success rate, delayed-rise tendency and average past bolus.
               </p>
             </div>
             <div className="memory-grid">
@@ -611,12 +611,12 @@ export function Landing() {
             </div>
             <p className="memory-disclaimer reveal">
               <Icon name="info" size={14} />
-              Kartlardaki değerler örnek verilerdir. Kendi hafızan ilk kayıtla birlikte oluşur.
+              Values on these cards are sample data. Your own memory starts with the first log.
             </p>
           </div>
         </section>
 
-        <section id="gizlilik" className="section">
+        <section id="privacy" className="section">
           <div className="container">
             <div className="vault reveal">
               <span className="vault-glow" aria-hidden="true" />
@@ -625,33 +625,33 @@ export function Landing() {
                   <Icon name="shield" size={14} />
                   Local-first
                 </span>
-                <h2>Bulut yok. Hesap yok. Sadece tarayıcın.</h2>
+                <h2>No cloud. No account. Just your browser.</h2>
                 <p>
-                  Sağlık verisi, sahibinde kalmalı. SokeriPlate’in sunucusu yok; öğünler, boluslar ve etiketler cihazından
-                  çıkmaz.
+                  Health data should stay with its owner. SokeriPlate has no server; meals, boluses and labels never
+                  leave your device.
                 </p>
                 <ul className="vault-list">
                   <li>
                     <Icon name="check" size={15} />
-                    Veriler IndexedDB’de, cihazın kalıcı depolamasında.
+                    Data lives in IndexedDB, in the device’s persistent storage.
                   </li>
                   <li>
                     <Icon name="check" size={15} />
-                    Yedek dosyası yalnızca sen indirdiğinde oluşur.
+                    A backup file is created only when you download it.
                   </li>
                   <li>
                     <Icon name="check" size={15} />
-                    Çevrimdışı çalışır; uçak modunda bile kayıt alır.
+                    Works offline; it logs even in airplane mode.
                   </li>
                   <li>
                     <Icon name="check" size={15} />
-                    Silmek istediğinde tek tuş: her şey bu cihazdan gider.
+                    One tap to delete: everything leaves this device.
                   </li>
                 </ul>
                 <div className="vault-pills">
                   <span>IndexedDB</span>
-                  <span>JSON yedek</span>
-                  <span>Kurulabilir PWA</span>
+                  <span>JSON backup</span>
+                  <span>Installable PWA</span>
                 </div>
               </div>
               <div className="vault-art" aria-hidden="true">
@@ -660,15 +660,15 @@ export function Landing() {
                   <span className="vault-device-icon">
                     <Icon name="device" size={30} />
                   </span>
-                  <b>Bu cihaz</b>
-                  <small>128 KB · yerel</small>
+                  <b>This device</b>
+                  <small>128 KB · local</small>
                   <span className="vault-lock">
                     <Icon name="shield" size={15} />
                   </span>
                 </div>
                 <div className="vault-zero">
                   <b>0</b>
-                  <span>sunucu isteği</span>
+                  <span>server requests</span>
                 </div>
                 <span className="vault-spark vault-spark-a" />
                 <span className="vault-spark vault-spark-b" />
@@ -677,16 +677,16 @@ export function Landing() {
           </div>
         </section>
 
-        <section id="sss" className="section">
+        <section id="faq" className="section">
           <div className="container faq-grid">
             <div className="faq-head reveal">
-              <span className="section-eyebrow">SSS</span>
-              <h2 className="section-title">Merak edilenler.</h2>
+              <span className="section-eyebrow">FAQ</span>
+              <h2 className="section-title">Common questions.</h2>
               <p className="section-sub">
-                Başka bir sorun varsa cevabı büyük olasılıkla uygulamanın içindeki ayarlar ve bilgi kartlarında.
+                For anything else, the answer is probably in the app’s settings and info cards.
               </p>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => openApp('/app/?tab=ayarlar')}>
-                Veri ve gizlilik ayarları
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => openApp('/app/?tab=settings')}>
+                Data and privacy settings
                 <Icon name="arrow" size={15} />
               </button>
             </div>
@@ -712,18 +712,18 @@ export function Landing() {
               <span className="cta-orb cta-orb-a" aria-hidden="true" />
               <span className="cta-orb cta-orb-b" aria-hidden="true" />
               <span className="cta-plate" aria-hidden="true" />
-              <span className="section-eyebrow">Sıradaki öğün</span>
+              <span className="section-eyebrow">The next meal</span>
               <h2>
-                Bir sonraki pizza,
+                Let the next pizza
                 <br />
-                <em>ilk pizza gibi olmasın.</em>
+                <em>not be like the first.</em>
               </h2>
-              <p>İlk kaydını bugün al. Hafıza, ikinci öğünden itibaren konuşmaya başlar.</p>
+              <p>Log your first meal today. Your memory starts speaking from the second meal.</p>
               <button type="button" className="btn btn-primary btn-lg" onClick={() => openApp()}>
-                Günlüğümü aç
+                Open my journal
                 <Icon name="arrow" size={17} />
               </button>
-              <span className="cta-note">Hesap yok · 30 saniyede başla · çevrimdışı çalışır</span>
+              <span className="cta-note">No account · start in 30 seconds · works offline</span>
             </div>
           </div>
         </section>
@@ -734,11 +734,11 @@ export function Landing() {
           <div className="footer-brand">
             <Logo />
             <p>
-              T1D’li bireyler için yerel öncelikli öğün, bolus ve gecikmeli pik hafızası. Tahmin etme; hatırla.
+              Local-first meal, bolus and delayed-rise memory for people with T1D. Don’t guess; remember.
             </p>
             <span className="footer-badge">
               <Icon name="shield" size={13} />
-              Veriler cihazında
+              Data on your device
             </span>
           </div>
           {FOOTER_LINKS.map((column) => (
@@ -760,18 +760,18 @@ export function Landing() {
             </div>
           ))}
           <div className="footer-col footer-col-wide">
-            <h4>Önemli not</h4>
+            <h4>Important note</h4>
             <p className="footer-disclaimer">
-              SokeriPlate bir tıbbi cihaz değildir; tanı, tedavi veya insülin dozu önerisi sunmaz. Gösterilen ortalamalar
-              yalnızca kendi kayıtlarından türetilir. Tedavi kararlarını diyabet ekibinle birlikte ver.
+              SokeriPlate is not a medical device; it does not provide diagnosis, treatment or insulin dose recommendations.
+              All averages shown come only from your own logs. Make treatment decisions with your diabetes team.
             </p>
           </div>
         </div>
         <div className="container footer-bottom">
-          <span>© {new Date().getFullYear()} SokeriPlate · Yerel öncelikli, hesapsız.</span>
+          <span>© {new Date().getFullYear()} SokeriPlate · Local-first, no account.</span>
           <span className="footer-meta">
             <Icon name="leaf" size={13} />
-            Reklam yok · takip yok · abonelik yok
+            No ads · no tracking · no subscription
           </span>
         </div>
       </footer>

@@ -71,7 +71,7 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
     const counts = new Map<string, number>();
     entries.forEach((entry) => counts.set(entry.mealId, (counts.get(entry.mealId) ?? 0) + 1));
     return [...meals]
-      .sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0) || a.name.localeCompare(b.name, 'tr'))
+      .sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0) || a.name.localeCompare(b.name, 'en'))
       .slice(0, 4);
   }, [meals, entries]);
 
@@ -82,23 +82,23 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
   const weekTagged = weekEntries.filter((entry) => entry.cgm2h || entry.cgm4h).length;
   const weekPairs = weekEntries.filter((entry) => entry.cgm2h && entry.cgm4h).length;
   const ritual = [
-    { key: 'logs', label: '3 öğün kaydı', value: `${Math.min(weekEntries.length, 3)}/3`, done: weekEntries.length >= 3 },
-    { key: 'tagged', label: '3 etiketli kayıt', value: `${Math.min(weekTagged, 3)}/3`, done: weekTagged >= 3 },
-    { key: 'pairs', label: '2 etiket çifti', value: `${Math.min(weekPairs, 2)}/2`, done: weekPairs >= 2 },
+    { key: 'logs', label: '3 meal logs', value: `${Math.min(weekEntries.length, 3)}/3`, done: weekEntries.length >= 3 },
+    { key: 'tagged', label: '3 labelled logs', value: `${Math.min(weekTagged, 3)}/3`, done: weekTagged >= 3 },
+    { key: 'pairs', label: '2 label pairs', value: `${Math.min(weekPairs, 2)}/2`, done: weekPairs >= 2 },
   ];
 
   const pendingToday = pending.filter((item) => isSameDay(new Date(item.entry.eatenAt), now)).length;
   const summary =
     todayEntries.length > 0
-      ? `Bugün ${todayEntries.length} öğün kaydı · ${pendingToday > 0 ? `${pendingToday} etiket bekliyor` : 'bekleyen etiket yok'}`
-      : 'Bugün henüz kayıt yok. İlk öğünle hafıza büyümeye başlar.';
+      ? `Today: ${todayEntries.length} meal logs · ${pendingToday > 0 ? `${pendingToday} ${pendingToday === 1 ? 'label' : 'labels'} waiting` : 'no labels waiting'}`
+      : 'No logs today yet. Your memory starts growing with the first meal.';
 
   const handleDemo = async () => {
     try {
       await loadDemo();
-      toast('Örnek hafıza yüklendi.');
+      toast('Sample memory loaded.');
     } catch {
-      toast('Örnek veri yüklenemedi.', 'error');
+      toast('Sample data could not be loaded.', 'error');
     }
   };
 
@@ -120,30 +120,30 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
           <span className="welcome-emoji" aria-hidden="true">
             🍽
           </span>
-          <h2>Hafıza ilk kayıtla başlar.</h2>
+          <h2>Memory starts with the first log.</h2>
           <p>
-            Bir yemeğin makrolarını bir kez gir, sonra her seferinde sadece seç. 2. ve 4. saat etiketleri
-            geldikçe SokeriPlate o yemeğin sende ne yaptığını öğrenir.
+            Enter a meal’s macros once, then just pick it each time. As 2-hour and 4-hour labels arrive,
+            SokeriPlate learns what that meal does in your body.
           </p>
           <div className="welcome-actions">
             <button type="button" className="btn btn-primary" onClick={onAddMeal}>
               <Icon name="plus" size={16} />
-              İlk yemeğimi ekle
+              Add my first meal
             </button>
             <button type="button" className="btn btn-secondary" onClick={handleDemo}>
               <Icon name="spark" size={16} />
-              Örnek verilerle keşfet
+              Explore with sample data
             </button>
           </div>
           <div className="welcome-steps">
             <span>
-              <b>1</b> Yemek ekle
+              <b>1</b> Add a meal
             </span>
             <span>
-              <b>2</b> Öğünü kaydet
+              <b>2</b> Log the meal
             </span>
             <span>
-              <b>3</b> 2. ve 4. saati etiketle
+              <b>3</b> Label the 2nd and 4th hour
             </span>
           </div>
         </div>
@@ -171,17 +171,17 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
           </span>
           <div className="alert-copy">
             <b>
-              {riskEntry.entry.mealName} · 3–4. saat penceresi
+              {riskEntry.entry.mealName} · 3–4 hour window
             </b>
             <p>
               {riskEntry.insight.trackedPairs > 0
-                ? `Geçmişte bu yemekte ${Math.round(riskEntry.insight.delayedRate * 100)}% gecikmeli yükseliş var.`
-                : 'Makro yükü yüksek. Bu öğün için 4. saat etiketini ekle.'}{' '}
-              {formatClock(riskEntry.entry.eatenAt)} kaydı 4. saat etiketini bekliyor.
+                ? `This meal has shown a delayed rise ${Math.round(riskEntry.insight.delayedRate * 100)}% of the time.`
+                : 'Macro load is high. Add the 4-hour label for this meal.'}{' '}
+              The {formatClock(riskEntry.entry.eatenAt)} log is waiting for its 4-hour label.
             </p>
           </div>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => onOpenEntry(riskEntry.entry.id)}>
-            Etiketle
+            Label it
           </button>
         </div>
       ) : (
@@ -191,11 +191,11 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
               <Icon name="clock" size={16} />
             </span>
             <div className="alert-copy">
-              <b>{pending.length} kayıt etiket bekliyor</b>
-              <p>2. ve 4. saat etiketleri olmadan gecikmeli pik öğrenilemez.</p>
+              <b>{pending.length} logs waiting for labels</b>
+              <p>Delayed rises cannot be learned without 2-hour and 4-hour labels.</p>
             </div>
             <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenCoach}>
-              Etiketleri tamamla
+              Complete labels
             </button>
           </div>
         )
@@ -205,8 +205,8 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
         <div className="dash-main">
           <section className="panel">
             <div className="panel-head">
-              <h2>Bugün</h2>
-              <span className="count">{todayEntries.length} kayıt</span>
+              <h2>Today</h2>
+              <span className="count">{todayEntries.length} logs</span>
             </div>
             {todayEntries.length ? (
               <div className="entry-list">
@@ -224,14 +224,14 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
                       <span className="entry-main">
                         <b>{entry.mealName}</b>
                         <small>
-                          {entry.carbsG} g KH · {entry.bolusUnits} Ü · {BOLUS_LABEL[entry.bolusKind]}
-                          {entry.portion !== 1 ? ` · ${entry.portion} porsiyon` : ''}
+                          {entry.carbsG} g carbs · {entry.bolusUnits} U · {BOLUS_LABEL[entry.bolusKind]}
+                          {entry.portion !== 1 ? ` · ${entry.portion} servings` : ''}
                         </small>
                       </span>
                       <span className="entry-tags">
-                        <span className="tag-label">2s</span>
+                        <span className="tag-label">2h</span>
                         <TrafficChip value={entry.cgm2h} muted />
-                        <span className="tag-label">4s</span>
+                        <span className="tag-label">4h</span>
                         <TrafficChip value={entry.cgm4h} muted />
                       </span>
                       <span className="entry-chevron">
@@ -244,12 +244,12 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
             ) : (
               <EmptyState
                 icon="clock"
-                title="Bugün için kayıt yok"
-                text="Bir öğün eklediğinde burada saat saat görünür ve takibi kendisi hatırlatır."
+                title="No logs for today"
+                text="When you add a meal, it appears here by time and the app remembers the follow-up for you."
                 action={
                   <button type="button" className="btn btn-primary btn-sm" onClick={() => onLog()}>
                     <Icon name="plus" size={15} />
-                    Öğün kaydet
+                    Log a meal
                   </button>
                 }
               />
@@ -258,8 +258,8 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
 
           <section className="panel ritual-panel">
             <div className="panel-head">
-              <h2>Haftalık ritüel</h2>
-              <span className="count">son 7 gün</span>
+              <h2>Weekly ritual</h2>
+              <span className="count">last 7 days</span>
             </div>
             <div className="ritual-list">
               {ritual.map((item) => (
@@ -275,15 +275,15 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
             <div className="ritual-foot">
               <span>
                 {ritual.every((item) => item.done)
-                  ? 'Bu haftanın ritüeli tamam. Örüntü büyümeye devam ediyor.'
-                  : 'Küçük ve düzenli kayıt, tek seferlik mükemmellikten daha çok şey öğretir.'}
+                  ? 'This week’s ritual is complete. The pattern keeps growing.'
+                  : 'Small, regular logs teach you more than one perfect day.'}
               </span>
               <button
                 type="button"
                 className="panel-link"
                 onClick={pending.length ? onOpenCoach : () => onLog()}
               >
-                {pending.length ? 'Eksikleri tamamla' : 'Yeni öğün'}
+                {pending.length ? 'Fill the gaps' : 'New meal'}
                 <Icon name="arrow" size={13} />
               </button>
             </div>
@@ -291,12 +291,12 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
 
           <section className="panel">
             <div className="panel-head">
-              <h2>Takip bekleyenler</h2>
+              <h2>Waiting for follow-up</h2>
               <span className="panel-head-side">
                 <span className="count">{pending.length}</span>
                 {pending.length > 0 && (
                   <button type="button" className="panel-link" onClick={onOpenCoach}>
-                    Koç
+                    Coach
                     <Icon name="arrow" size={13} />
                   </button>
                 )}
@@ -309,7 +309,7 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
                     <div className="pending-main">
                       <b>{entry.mealName}</b>
                       <small>
-                        {relativeDay(entry.eatenAt)} · {formatClock(entry.eatenAt)} · {Math.floor(ageHours)} sa önce
+                        {relativeDay(entry.eatenAt)} · {formatClock(entry.eatenAt)} · {Math.floor(ageHours)} hr ago
                       </small>
                     </div>
                     <div className="pending-tags">
@@ -319,7 +319,7 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
                           className="chip-button"
                           onClick={() => onOpenEntry(entry.id)}
                         >
-                          2. saat
+                          2-hour
                         </button>
                       )}
                       {needs.includes('4h') && (
@@ -328,28 +328,28 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
                           className="chip-button chip-button-warm"
                           onClick={() => onOpenEntry(entry.id)}
                         >
-                          4. saat
+                          4-hour
                         </button>
                       )}
                     </div>
                   </div>
                 ))}
                 {pending.length > 4 && (
-                  <p className="panel-footnote">+{pending.length - 4} kayıt daha bekliyor.</p>
+                  <p className="panel-footnote">+{pending.length - 4} more logs waiting.</p>
                 )}
               </div>
             ) : (
               <p className="muted-line">
-                <Icon name="check" size={14} /> Şu an bekleyen etiket yok. Etiket zamanı gelen kayıtlar burada listelenir.
+                <Icon name="check" size={14} /> No labels waiting right now. Logs that are due appear here.
               </p>
             )}
           </section>
 
           <section className="panel">
             <div className="panel-head">
-              <h2>Sık yediklerin</h2>
-              <button type="button" className="panel-link" onClick={() => navigate('/app/?tab=yemekler')}>
-                Kütüphane
+              <h2>Your regulars</h2>
+              <button type="button" className="panel-link" onClick={() => navigate('/app/?tab=meals')}>
+                Library
                 <Icon name="arrow" size={13} />
               </button>
             </div>
@@ -368,7 +368,7 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
               ))}
               <button type="button" className="quick-chip quick-chip-new" onClick={onAddMeal}>
                 <Icon name="plus" size={13} />
-                Yeni yemek
+                New meal
               </button>
             </div>
           </section>
@@ -377,30 +377,30 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
         <aside className="dash-side">
           <div className="stat-grid">
             <StatBlock
-              label="30 günde hedefte"
+              label="In range in 30 days"
               value={formatPercent(stats.greenRate)}
-              hint={`${stats.resolved} etiketli kayıt`}
+              hint={`${stats.resolved} labelled logs`}
               icon="target"
               tone="mint"
             />
             <StatBlock
-              label="Gecikmeli pik"
+              label="Delayed rises"
               value={stats.delayedCount}
-              hint={`${stats.trackedPairs} iki etiketli kayıt`}
+              hint={`${stats.trackedPairs} paired logs`}
               icon="flame"
               tone="peach"
             />
             <StatBlock
-              label="Ortalama bolus"
-              value={stats.avgBolus !== null ? `${stats.avgBolus.toFixed(1)} Ü` : '—'}
-              hint={`${stats.activeMeals} aktif yemek`}
+              label="Average bolus"
+              value={stats.avgBolus !== null ? `${stats.avgBolus.toFixed(1)} U` : '—'}
+              hint={`${stats.activeMeals} active meals`}
               icon="bolt"
               tone="amber"
             />
             <StatBlock
-              label="Hafızada"
+              label="In memory"
               value={meals.length}
-              hint={`${stats.daysTracked} gün kayıt`}
+              hint={`${stats.daysTracked} days logged`}
               icon="book"
               tone="plain"
             />
@@ -408,8 +408,8 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
 
           <section className="panel">
             <div className="panel-head">
-              <h2>Hafıza</h2>
-              <span className="count">risk sırası</span>
+              <h2>Memory</h2>
+              <span className="count">by risk</span>
             </div>
             {topMemory.length ? (
               <div className="memory-list">
@@ -425,8 +425,8 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
                       <b>{insight.name}</b>
                       <small>
                         {insight.trackedPairs
-                          ? `${insight.delayed}/${insight.trackedPairs} gecikmeli · ${insight.logs} kayıt`
-                          : `${insight.logs} kayıt · 4. saat bekliyor`}
+                          ? `${insight.delayed}/${insight.trackedPairs} delayed · ${insight.logs} logs`
+                          : `${insight.logs} logs · waiting for 4-hour`}
                       </small>
                     </span>
                     <Ring
@@ -442,7 +442,7 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
                 ))}
               </div>
             ) : (
-              <p className="muted-line">Yemek hafızası için ilk kayıtları ekle.</p>
+              <p className="muted-line">Add your first logs to build meal memory.</p>
             )}
           </section>
 
@@ -450,10 +450,10 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
             <span className="tip-icon">
               <Icon name="spark" size={16} />
             </span>
-            <b>Gecikmeli pik kuralı</b>
+            <b>The delayed-rise rule</b>
             <p>
-              2. saat iyi görünse bile 4. saat etiketini ekle. Sistem gecikmeli piki yalnızca iki etiketi
-              karşılaştırarak öğrenir.
+              Add the 4-hour label even when the 2-hour looks good. The system only learns delayed rises
+              by comparing both labels.
             </p>
           </div>
         </aside>

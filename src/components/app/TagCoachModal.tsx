@@ -15,7 +15,7 @@ export function TagCoachModal({ open, onClose }: { open: boolean; onClose: () =>
     try {
       await updateEntry(id, patch);
     } catch {
-      toast('Etiket kaydedilemedi.', 'error');
+      toast('The label could not be saved.', 'error');
     }
   };
 
@@ -23,20 +23,20 @@ export function TagCoachModal({ open, onClose }: { open: boolean; onClose: () =>
     <Modal
       open={open}
       onClose={onClose}
-      title="Etiket koçu"
-      subtitle="2. ve 4. saat sonuçları tek ekranda. Dokunduğun an kaydedilir."
+      title="Label coach"
+      subtitle="2-hour and 4-hour results in one place. Saved the moment you tap."
       size="lg"
       footer={
         <button type="button" className="btn btn-secondary" onClick={onClose}>
-          Kapat
+          Close
         </button>
       }
     >
       {pending.length === 0 ? (
         <EmptyState
           icon="check"
-          title="Bekleyen etiket yok"
-          text="Etiket zamanı gelen kayıtlar burada tek tek görünür. 2. saatten sonra uğradığında hazır olacak."
+          title="No labels waiting"
+          text="Logs that are due for a label appear here one by one. Check back after the 2-hour mark."
         />
       ) : (
         <div className="coach-list">
@@ -50,13 +50,13 @@ export function TagCoachModal({ open, onClose }: { open: boolean; onClose: () =>
                   <b>{entry.mealName}</b>
                   <small>
                     {relativeDay(entry.eatenAt)} · {formatClock(entry.eatenAt)} ·{' '}
-                    {Math.floor(ageHours)} sa önce
+                    {Math.floor(ageHours)} hr ago
                   </small>
                 </div>
                 <span className="coach-needs">
                   {needs.map((need) => (
                     <span className="coach-need" key={need}>
-                      {need === '2h' ? '2. saat' : '4. saat'}
+                      {need === '2h' ? '2-hour' : '4-hour'}
                     </span>
                   ))}
                 </span>
@@ -65,8 +65,8 @@ export function TagCoachModal({ open, onClose }: { open: boolean; onClose: () =>
               <div className="coach-grid">
                 {needs.includes('2h') && (
                   <TrafficPicker
-                    label="2. saat"
-                    hint="Yemekten 2 saat sonra"
+                    label="2-hour"
+                    hint="2 hours after the meal"
                     value={entry.cgm2h}
                     onChange={(value) => {
                       if (value) void applyLabel(entry.id, { cgm2h: value });
@@ -75,8 +75,8 @@ export function TagCoachModal({ open, onClose }: { open: boolean; onClose: () =>
                 )}
                 {needs.includes('4h') && (
                   <TrafficPicker
-                    label="4. saat"
-                    hint="Gecikmeli pik penceresi"
+                    label="4-hour"
+                    hint="Delayed-rise window"
                     value={entry.cgm4h}
                     onChange={(value) => {
                       if (value) void applyLabel(entry.id, { cgm4h: value });
@@ -86,7 +86,7 @@ export function TagCoachModal({ open, onClose }: { open: boolean; onClose: () =>
               </div>
 
               <div className="coach-foot">
-                <span>Etiketler anında kaydedilir.</span>
+                <span>Labels save instantly.</span>
                 <button
                   type="button"
                   className="panel-link"
@@ -95,11 +95,11 @@ export function TagCoachModal({ open, onClose }: { open: boolean; onClose: () =>
                       entry,
                       needs.map((need) => (need === '2h' ? 2 : 4)),
                     );
-                    toast('Takvim dosyası indirildi.');
+                    toast('Calendar file downloaded.');
                   }}
                 >
                   <Icon name="calendar" size={14} />
-                  Takvime ekle
+                  Add to calendar
                 </button>
               </div>
             </article>

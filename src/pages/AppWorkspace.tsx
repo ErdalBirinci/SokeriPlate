@@ -16,13 +16,13 @@ import { navigate, useLocation, useOnline, useSearchParams } from '../lib/router
 import { useApp } from '../state/app';
 import { withBase } from '../lib/paths';
 
-type TabKey = 'gunluk' | 'yemekler' | 'analiz' | 'ayarlar';
+type TabKey = 'log' | 'meals' | 'analytics' | 'settings';
 
 const TABS: Array<{ key: TabKey; label: string; short: string; icon: IconName; path: string }> = [
-  { key: 'gunluk', label: 'Günlük', short: 'Günlük', icon: 'home', path: '/app/' },
-  { key: 'yemekler', label: 'Yemekler', short: 'Yemekler', icon: 'book', path: '/app/?tab=yemekler' },
-  { key: 'analiz', label: 'Analiz', short: 'Analiz', icon: 'chart', path: '/app/?tab=analiz' },
-  { key: 'ayarlar', label: 'Ayarlar', short: 'Ayarlar', icon: 'settings', path: '/app/?tab=ayarlar' },
+  { key: 'log', label: 'Journal', short: 'Journal', icon: 'home', path: '/app/' },
+  { key: 'meals', label: 'Meals', short: 'Meals', icon: 'book', path: '/app/?tab=meals' },
+  { key: 'analytics', label: 'Analytics', short: 'Analytics', icon: 'chart', path: '/app/?tab=analytics' },
+  { key: 'settings', label: 'Settings', short: 'Settings', icon: 'settings', path: '/app/?tab=settings' },
 ];
 
 export function AppWorkspace() {
@@ -40,7 +40,7 @@ export function AppWorkspace() {
   const handledEntry = useRef<string | null>(null);
 
   const rawTab = params.get('tab');
-  const tab: TabKey = TABS.some((item) => item.key === rawTab) ? (rawTab as TabKey) : 'gunluk';
+  const tab: TabKey = TABS.some((item) => item.key === rawTab) ? (rawTab as TabKey) : 'log';
   const pending = useMemo(() => pendingLabels(entries), [entries]);
 
   useEffect(() => {
@@ -88,7 +88,7 @@ export function AppWorkspace() {
         <div className="boot-inner">
           <Logo />
           <span className="boot-spinner" />
-          <p>Yerel hafıza açılıyor…</p>
+          <p>Opening your local memory…</p>
         </div>
       </div>
     );
@@ -99,17 +99,17 @@ export function AppWorkspace() {
       <div className="boot">
         <div className="boot-card">
           <Logo />
-          <h1>Yerel veritabanı açılamadı</h1>
+          <h1>Local database could not be opened</h1>
           <p>{error}</p>
           <p className="boot-hint">
-            Gizli sekme veya kısıtlı depolama modunda olabilirsin. Normal bir pencerede tekrar dene.
+            You may be in a private tab or a restricted storage mode. Try again in a normal window.
           </p>
           <div className="boot-actions">
             <button type="button" className="btn btn-primary" onClick={retry}>
-              Tekrar dene
+              Try again
             </button>
             <button type="button" className="btn btn-quiet" onClick={() => navigate('/')}>
-              Tanıtıma dön
+              Back to landing page
             </button>
           </div>
         </div>
@@ -130,7 +130,7 @@ export function AppWorkspace() {
   const openMeal = (id: string) => setDetailId(id);
   const openMealForm = (id?: string) => setMealForm(id ? { id } : {});
 
-  const title = TABS.find((item) => item.key === tab)?.label ?? 'Günlük';
+  const title = TABS.find((item) => item.key === tab)?.label ?? 'Journal';
 
   return (
     <div className="app">
@@ -139,7 +139,7 @@ export function AppWorkspace() {
           <Logo />
         </div>
 
-        <nav className="app-nav" aria-label="Uygulama menüsü">
+        <nav className="app-nav" aria-label="App menu">
           {TABS.map((item) => (
             <a
               key={item.key}
@@ -153,7 +153,7 @@ export function AppWorkspace() {
             >
               <Icon name={item.icon} size={17} />
               {item.label}
-              {item.key === 'gunluk' && pending.length > 0 && (
+              {item.key === 'log' && pending.length > 0 && (
                 <span className="nav-badge">{pending.length}</span>
               )}
             </a>
@@ -162,24 +162,24 @@ export function AppWorkspace() {
 
         <div className="sidebar-quote">
           <span className="sidebar-quote-mark">“</span>
-          Aynı yemek, aynı sen. Hafıza sadece hatırlatıyor.
+          Same meal, same you. Memory just reminds you.
         </div>
 
         <div className="sidebar-foot">
           <div className="storage-card">
             <div className="storage-card-head">
-              <span className="sidebar-label">Yerel kasa</span>
+              <span className="sidebar-label">Local vault</span>
               <span className="storage-live" />
             </div>
             <b>{formatBytes(storage.usage)}</b>
             <div className="storage-bar">
               <span style={{ width: `${quotaPercent}%` }} />
             </div>
-            <small>Bu tarayıcı · hesap yok</small>
+            <small>This browser · no account</small>
           </div>
           <button type="button" className="sidebar-link" onClick={() => navigate('/')}>
             <Icon name="arrow" size={14} />
-            Tanıtım sayfası
+            Landing page
           </button>
         </div>
       </aside>
@@ -193,22 +193,22 @@ export function AppWorkspace() {
           <div className="topbar-actions">
             <span className={`offline-pill${online ? '' : ' is-offline'}`}>
               <Icon name={online ? 'shield' : 'offline'} size={13} />
-              {online ? 'Veriler yerel' : 'Çevrimdışı · yerel'}
+              {online ? 'Data is local' : 'Offline · local'}
             </span>
             <button
               type="button"
               className="btn btn-primary btn-sm"
-              aria-label="Öğün kaydet"
+              aria-label="Log a meal"
               onClick={() => openLog()}
             >
               <Icon name="plus" size={15} />
-              <span>Öğün kaydet</span>
+              <span>Log a meal</span>
             </button>
           </div>
         </header>
 
         <main className="app-content">
-          {tab === 'gunluk' && (
+          {tab === 'log' && (
             <Dashboard
               onLog={openLog}
               onOpenEntry={openEntry}
@@ -217,14 +217,14 @@ export function AppWorkspace() {
               onOpenCoach={() => setCoachOpen(true)}
             />
           )}
-          {tab === 'yemekler' && (
+          {tab === 'meals' && (
             <MealLibrary onOpenMeal={openMeal} onAddMeal={() => openMealForm()} onLog={openLog} />
           )}
-          {tab === 'analiz' && <InsightsView onOpenMeal={openMeal} onLog={() => openLog()} />}
-          {tab === 'ayarlar' && <SettingsView />}
+          {tab === 'analytics' && <InsightsView onOpenMeal={openMeal} onLog={() => openLog()} />}
+          {tab === 'settings' && <SettingsView />}
         </main>
 
-        <nav className="app-mobile-nav" aria-label="Mobil menü">
+        <nav className="app-mobile-nav" aria-label="Mobile menu">
           {TABS.map((item) => (
             <a
               key={item.key}

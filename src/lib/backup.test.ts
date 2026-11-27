@@ -7,10 +7,10 @@ const CREATED = '2026-11-27T09:00:00.000Z';
 
 const meal: Meal = {
   id: 'meal-test',
-  name: 'Test Öğün',
+  name: 'Test Meal',
   emoji: '🍽',
-  category: 'ana',
-  portionLabel: '1 porsiyon',
+  category: 'main',
+  portionLabel: '1 serving',
   carbsG: 40,
   proteinG: 15,
   fatG: 10,
@@ -75,21 +75,21 @@ describe('encrypted backup round-trip', () => {
     const entry: Entry = {
       ...makeEntry(120, 210),
       preBolusMin: 15,
-      context: ['ev', 'hareket'],
+      context: ['home', 'active'],
     };
     const encrypted = await encryptBackupText(
       buildBackupText([meal], [entry], makeSettings('mmol')),
-      'e2e-sifre-123',
+      'e2e-password-123',
     );
 
-    const parsed = parseBackup(await decryptBackupText(encrypted, 'e2e-sifre-123'));
+    const parsed = parseBackup(await decryptBackupText(encrypted, 'e2e-password-123'));
 
     expect(parsed.meals[0].id).toBe(meal.id);
     expect(parsed.entries[0]).toMatchObject({
       cgm2hValue: 120,
       cgm4hValue: 210,
       preBolusMin: 15,
-      context: ['ev', 'hareket'],
+      context: ['home', 'active'],
     });
     expect(parsed.settings).toMatchObject({ unit: 'mmol', targetLow: 70, targetHigh: 180 });
   });

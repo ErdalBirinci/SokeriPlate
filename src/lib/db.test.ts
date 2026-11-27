@@ -7,10 +7,10 @@ const CREATED = '2026-11-27T09:00:00.000Z';
 
 const currentMeal: Meal = {
   id: 'current-meal',
-  name: 'Mevcut Yemek',
+  name: 'Current Meal',
   emoji: '🍽',
-  category: 'ana',
-  portionLabel: '1 porsiyon',
+  category: 'main',
+  portionLabel: '1 serving',
   carbsG: 40,
   proteinG: 15,
   fatG: 10,
@@ -23,7 +23,7 @@ const currentMeal: Meal = {
 const importedMeal: Meal = {
   ...currentMeal,
   id: 'imported-meal',
-  name: 'Gelen Yemek',
+  name: 'Imported Meal',
 };
 
 function makeEntry(id: string, mealId: string): Entry {
@@ -48,7 +48,7 @@ function makeEntry(id: string, mealId: string): Entry {
 }
 
 const currentSettings: Settings = {
-  name: 'Ece',
+  name: 'Alex',
   unit: 'mgdl',
   targetLow: 70,
   targetHigh: 180,
@@ -88,21 +88,21 @@ describe('backup merge', () => {
 
     expect(meals.map((meal) => meal.id).sort()).toEqual([currentMeal.id, importedMeal.id].sort());
     expect(entries.map((entry) => entry.id).sort()).toEqual(['current-entry', 'imported-entry']);
-    expect((await getOne<SettingsRecord>('settings', 'app'))?.value.name).toBe('Ece');
+    expect((await getOne<SettingsRecord>('settings', 'app'))?.value.name).toBe('Alex');
   });
 
   it('updates a record with the same id and keeps the count unchanged', async () => {
-    await mergeBackupData([{ ...currentMeal, name: 'Güncellenmiş Yemek' }], []);
+    await mergeBackupData([{ ...currentMeal, name: 'Updated Meal' }], []);
 
     const meals = await getAll<Meal>('meals');
     expect(meals).toHaveLength(1);
-    expect(meals[0].name).toBe('Güncellenmiş Yemek');
+    expect(meals[0].name).toBe('Updated Meal');
   });
 });
 
 describe('backup replace', () => {
   it('replaces meals, entries and settings together', async () => {
-    const nextSettings: Settings = { ...currentSettings, name: 'Yeni Profil', unit: 'mmol' };
+    const nextSettings: Settings = { ...currentSettings, name: 'New Profile', unit: 'mmol' };
 
     await replaceBackupData([importedMeal], [makeEntry('imported-entry', importedMeal.id)], nextSettings);
 

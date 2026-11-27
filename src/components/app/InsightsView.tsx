@@ -55,19 +55,19 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
       <>
         <div className="page-head">
           <div>
-            <span className="page-eyebrow">Analiz</span>
-            <h1 className="page-title">Analiz</h1>
-            <p className="page-sub">Örüntüler ilk kayıtlardan sonra görünür olur.</p>
+            <span className="page-eyebrow">Analytics</span>
+            <h1 className="page-title">Analytics</h1>
+            <p className="page-sub">Patterns become visible after the first logs.</p>
           </div>
         </div>
         <EmptyState
           icon="chart"
-          title="Analiz için henüz veri yok"
-          text="Birkaç öğün kaydı ve 2./4. saat etiketi eklediğinde gecikmeli pik örüntüleri burada açılır."
+          title="No data for analytics yet"
+          text="Add a few meal logs and 2/4-hour labels to unlock delayed-rise patterns here."
           action={
             <button type="button" className="btn btn-primary btn-sm" onClick={onLog}>
               <Icon name="plus" size={15} />
-              Öğün kaydet
+              Log a meal
             </button>
           }
         />
@@ -79,50 +79,50 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
     <>
       <div className="page-head">
         <div>
-          <span className="page-eyebrow">Kişisel analiz</span>
-          <h1 className="page-title">Analiz</h1>
+          <span className="page-eyebrow">Personal analytics</span>
+          <h1 className="page-title">Analytics</h1>
           <p className="page-sub">
-            {stats.logs} kayıt · yalnızca kendi verinden, cihazında hesaplanır.
+            {stats.logs} logs · calculated only from your own data, on your device.
           </p>
         </div>
         <Segmented
-          ariaLabel="Analiz aralığı"
+          ariaLabel="Analytics range"
           value={range}
           onChange={setRange}
           options={[
-            { value: '30', label: '30 gün' },
-            { value: '90', label: '90 gün' },
-            { value: 'all', label: 'Tümü' },
+              { value: '30', label: '30 days' },
+              { value: '90', label: '90 days' },
+              { value: 'all', label: 'All' },
           ]}
         />
       </div>
 
       <div className="kpi-grid">
         <StatBlock
-          label="Hedefte kalma"
+          label="Time in range"
           value={formatPercent(stats.greenRate)}
-          hint={`${stats.resolved} etiketli kayıt`}
+          hint={`${stats.resolved} labelled logs`}
           icon="target"
           tone="mint"
         />
         <StatBlock
-          label="Gecikmeli pik"
+          label="Delayed rises"
           value={formatPercent(stats.delayedRate)}
-          hint={`${stats.delayedCount}/${stats.trackedPairs} iki etiketli kayıt`}
+          hint={`${stats.delayedCount}/${stats.trackedPairs} paired logs`}
           icon="flame"
           tone="peach"
         />
         <StatBlock
-          label="Ortalama bolus"
-          value={stats.avgBolus !== null ? `${stats.avgBolus.toFixed(1)} Ü` : '—'}
-          hint={`${stats.activeMeals} aktif yemek`}
+          label="Average bolus"
+          value={stats.avgBolus !== null ? `${stats.avgBolus.toFixed(1)} U` : '—'}
+          hint={`${stats.activeMeals} active meals`}
           icon="bolt"
           tone="amber"
         />
         <StatBlock
-          label="Kayıt günü"
+          label="Days logged"
           value={stats.daysTracked}
-          hint="Bu aralıkta"
+          hint="In this range"
           icon="calendar"
           tone="plain"
         />
@@ -130,8 +130,8 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
 
       <section className="panel heatmap-panel">
         <div className="panel-head">
-          <h2>Gecikmeli pik haritası</h2>
-          <span className="count">4. saat · yerel saat</span>
+          <h2>Delayed-rise map</h2>
+          <span className="count">4-hour · local time</span>
         </div>
         <DelayHeatmap entries={rangeEntries} />
       </section>
@@ -139,8 +139,8 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
       <div className="insight-grid">
         <section className="panel">
           <div className="panel-head">
-            <h2>Gecikmeli pik sıralaması</h2>
-            <span className="count">4. saat · 2. saat</span>
+            <h2>Delayed-rise ranking</h2>
+            <span className="count">4-hour · 2-hour</span>
           </div>
           {ranked.length ? (
             <div className="rank-list">
@@ -167,15 +167,15 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
             </div>
           ) : (
             <p className="muted-line">
-              İki etiketli kayıt gerekiyor. 2. ve 4. saati birlikte işaretlediğinde burada sıralanır.
+              Two labelled logs are needed. Ranked here once you mark the 2-hour and 4-hour together.
             </p>
           )}
         </section>
 
         <section className="panel">
           <div className="panel-head">
-            <h2>Gün içi dağılım</h2>
-            <span className="count">hedefte kalma</span>
+            <h2>Time-of-day split</h2>
+            <span className="count">time in range</span>
           </div>
           <div className="bucket-list">
             {buckets.map((bucket) => (
@@ -192,15 +192,15 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
             ))}
             <div className="bucket-legend">
               {buckets.map((bucket) => (
-                <span key={bucket.bucket}>{BUCKET_LABEL[bucket.bucket].split(' · ')[1]} · {bucket.logs} kayıt</span>
+                <span key={bucket.bucket}>{BUCKET_LABEL[bucket.bucket].split(' · ')[1]} · {bucket.logs} logs</span>
               ))}
             </div>
           </div>
           {worstBucket && (
             <p className="panel-note">
               <Icon name="info" size={14} />
-              En zorlu dilim: <b>{BUCKET_LABEL[worstBucket.bucket]}</b>. {worstBucket.logs} kayıtta{' '}
-              {formatPercent(worstBucket.greenRate)} hedefte.
+              Toughest window: <b>{BUCKET_LABEL[worstBucket.bucket]}</b>. {worstBucket.logs} logs,{' '}
+              {formatPercent(worstBucket.greenRate)} in range.
             </p>
           )}
         </section>
@@ -208,20 +208,20 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
 
       <section className="panel insights-table-panel">
         <div className="panel-head">
-          <h2>Bolus hafızası</h2>
-          <span className="count">geçmiş ortalamalar</span>
+          <h2>Bolus memory</h2>
+          <span className="count">past averages</span>
         </div>
         {tableRows.length ? (
           <div className="table-scroll">
             <table className="bolt-table">
               <thead>
                 <tr>
-                  <th>Yemek</th>
-                  <th>Kayıt</th>
-                  <th>Ort. KH</th>
-                  <th>Ort. bolus</th>
-                  <th>Ü / 10 g</th>
-                  <th>Hedefte</th>
+                  <th>Meal</th>
+                  <th>Logs</th>
+                  <th>Avg carbs</th>
+                  <th>Avg bolus</th>
+                  <th>U / 10 g</th>
+                  <th>In range</th>
                 </tr>
               </thead>
               <tbody>
@@ -234,7 +234,7 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
                     </td>
                     <td>{insight.logs}</td>
                     <td>{insight.avgCarbs !== null ? `${Math.round(insight.avgCarbs)} g` : '—'}</td>
-                    <td>{insight.avgBolus !== null ? `${insight.avgBolus.toFixed(1)} Ü` : '—'}</td>
+                    <td>{insight.avgBolus !== null ? `${insight.avgBolus.toFixed(1)} U` : '—'}</td>
                     <td>{insight.bolusPer10g !== null ? insight.bolusPer10g.toFixed(1) : '—'}</td>
                     <td>{insight.resolved ? formatPercent(insight.successRate) : '—'}</td>
                   </tr>
@@ -243,10 +243,10 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
             </table>
           </div>
         ) : (
-          <p className="muted-line">Bolus hafızası için kayıt gerekiyor.</p>
+          <p className="muted-line">Logs are needed to build bolus memory.</p>
         )}
         <p className="panel-footnote">
-          Bu ortalamalar yalnızca geçmiş kayıtlarından türetilir; insülin dozu önerisi değildir.
+          These averages come only from your past logs; they are not insulin dose recommendations.
         </p>
       </section>
     </>

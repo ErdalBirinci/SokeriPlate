@@ -52,7 +52,7 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-const byName = (a: Meal, b: Meal) => a.name.localeCompare(b.name, 'tr');
+const byName = (a: Meal, b: Meal) => a.name.localeCompare(b.name, 'en');
 const byDate = (a: Entry, b: Entry) => b.eatenAt.localeCompare(a.eatenAt);
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -101,7 +101,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     refresh()
       .catch((err: unknown) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : 'Veriler yüklenemedi.');
+        setError(err instanceof Error ? err.message : 'Data could not be loaded.');
       })
       .finally(() => {
         if (active) setReady(true);
@@ -144,14 +144,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const existing = id ? entries.find((entry) => entry.id === id) : undefined;
     const meal = mealsRef.current.find((item) => item.id === input.mealId);
     if (!meal && !existing) {
-      throw new Error('Bu yemek bulunamadı. Silinmiş olabilir.');
+      throw new Error('This meal could not be found. It may have been deleted.');
     }
     const portion = Math.max(0.1, input.portion);
     const entry: Entry = {
       ...input,
       portion,
       id: existing?.id ?? uid('entry'),
-      mealName: meal?.name ?? existing?.mealName ?? 'Silinmiş yemek',
+      mealName: meal?.name ?? existing?.mealName ?? 'Deleted meal',
       carbsG: meal ? Math.round(meal.carbsG * portion) : existing?.carbsG ?? 0,
       bolusUnits: Math.max(0, input.bolusUnits),
       createdAt: existing?.createdAt ?? new Date().toISOString(),
@@ -164,7 +164,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const updateEntry = useCallback(async (id: string, patch: Partial<Entry>) => {
     const current = entriesRef.current.find((entry) => entry.id === id);
-    if (!current) throw new Error('Kayıt bulunamadı.');
+    if (!current) throw new Error('Log not found.');
     const next: Entry = { ...current, ...patch, id: current.id, createdAt: current.createdAt };
     await put('entries', next);
     setEntries((prev) => prev.map((entry) => (entry.id === id ? next : entry)).sort(byDate));
@@ -179,6 +179,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const loadDemo = useCallback(async () => {
     const demo = buildDemoData();
+    // Remove only earlier sample records; user-created meals and logs stay put.
+    await Promise.all([
+      ...mealsRef.current.filter((meal) => meal.id.startsWith('demo-meal-')).map((meal) => remove('meals', meal.id)),
+      ...entriesRef.current
+        .filter((entry) => entry.id.startsWith('demo-entry-'))
+        .map((entry) => remove('entries', entry.id)),
+    ]);
     await putMany('meals', demo.meals);
     await putMany('entries', demo.entries);
     await refresh();
@@ -255,6 +262,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
 export function useApp(): AppContextValue {
   const context = useContext(AppContext);
-  if (!context) throw new Error('useApp, AppProvider içinde kullanılmalı.');
+  if (!context) throw new Error('useApp must be used inside AppProvider.');
   return context;
 }

@@ -1,5 +1,5 @@
 /* SokeriPlate service worker — app shell offline cache. No meal data ever leaves the browser. */
-const CACHE = 'sokeriplate-shell-v3';
+const CACHE = 'sokeriplate-shell-v4';
 const BASE = new URL(self.registration.scope).pathname;
 const SHELL = [
   BASE,
@@ -47,7 +47,7 @@ self.addEventListener('fetch', (event) => {
           caches
             .match(`${BASE}index.html`)
             .then((cached) => cached || caches.match(BASE))
-            .then((cached) => cached || new Response('Çevrimdışısın ve önbellek hazır değil.', { status: 503 })),
+            .then((cached) => cached || new Response('You are offline and the cache is not ready.', { status: 503 })),
         ),
     );
     return;

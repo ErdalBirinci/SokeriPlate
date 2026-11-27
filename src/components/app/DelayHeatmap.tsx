@@ -9,7 +9,7 @@ export function DelayHeatmap({ entries }: { entries: Entry[] }) {
 
   return (
     <div className="heatmap-wrap">
-      <div className="heatmap" role="img" aria-label={`Haftalık gecikmeli pik haritası, ${total} etiketli kayıt`}>
+      <div className="heatmap" role="img" aria-label={`Weekly delayed-rise map, ${total} labelled logs`}>
         <span />
         {BLOCKS.map((hour) => (
           <span className="heatmap-hour" key={hour}>
@@ -27,7 +27,7 @@ export function DelayHeatmap({ entries }: { entries: Entry[] }) {
                 <span
                   className={`heat-cell ${tone}`}
                   key={`${day}-${hour}`}
-                  title={`${day} ${hour}:00 · ${cell.count} kayıt · ${cell.delayed} yüksek`}
+                  title={`${day} ${hour}:00 · ${cell.count} logs · ${cell.delayed} high`}
                 />
               );
             })}
@@ -36,21 +36,21 @@ export function DelayHeatmap({ entries }: { entries: Entry[] }) {
       </div>
       <div className="heatmap-legend">
         <span>
-          <i className="heat-cell calm" /> hedefte
+          <i className="heat-cell calm" /> in range
         </span>
         <span>
-          <i className="heat-cell low" /> az
+          <i className="heat-cell low" /> few
         </span>
         <span>
-          <i className="heat-cell mid" /> sık
+          <i className="heat-cell mid" /> frequent
         </span>
         <span>
-          <i className="heat-cell high" /> çok
+          <i className="heat-cell high" /> many
         </span>
-        <span className="heatmap-total">{total} etiketli kayıt</span>
+        <span className="heatmap-total">{total} labelled logs</span>
       </div>
       {total === 0 && (
-        <p className="muted-line">4. saat etiketleri geldikçe haftalık desen burada görünür.</p>
+        <p className="muted-line">Your weekly pattern appears here as 4-hour labels come in.</p>
       )}
     </div>
   );

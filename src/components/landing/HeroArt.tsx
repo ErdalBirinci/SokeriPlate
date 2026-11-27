@@ -20,19 +20,19 @@ export function HeroArt() {
 
         <div className="float-card status-card">
           <div className="float-head">
-            <span>2. saat</span>
+            <span>2-hour</span>
             <span className="live-dot" />
           </div>
           <div className="status-main">
             <span className="traffic traffic-green">
               <span className="traffic-dot" />
-              Yeşil
+              Green
             </span>
             <strong>
               124<span>mg/dL</span>
             </strong>
           </div>
-          <p className="float-note">Bolus çalıştı, eğri düz.</p>
+          <p className="float-note">The bolus worked; the curve is flat.</p>
         </div>
 
         <div className="float-card score-card">
@@ -40,16 +40,16 @@ export function HeroArt() {
             82
           </Ring>
           <div className="score-copy">
-            <span className="float-label">Pizza Etkisi</span>
-            <strong>Yüksek risk</strong>
-            <em>4. saatte 3/5 yükseliş</em>
+            <span className="float-label">Pizza Effect</span>
+            <strong>High risk</strong>
+            <em>3/5 rises at 4 hours</em>
           </div>
         </div>
 
         <div className="float-card curve-card">
           <div className="float-head">
-            <span>4 saatlik seyir</span>
-            <span className="mini-badge">örnek</span>
+            <span>4-hour course</span>
+            <span className="mini-badge">sample</span>
           </div>
           <svg viewBox="0 0 168 58" className="sparkline">
             <defs>
@@ -73,20 +73,20 @@ export function HeroArt() {
             <circle cx="132" cy="14" r="4" fill="#ff8a64" stroke="#fff" strokeWidth="2" />
           </svg>
           <div className="spark-axis">
-            <span>0s</span>
-            <span>2s</span>
-            <span>4s</span>
+            <span>0h</span>
+            <span>2h</span>
+            <span>4h</span>
           </div>
         </div>
 
         <div className="float-pill">
           <Icon name="bell" size={14} />
-          3–4. saatte kontrol et
+          Check at 3–4 hours
         </div>
 
         <div className="plate-label">
           <span>🍕</span>
-          Pizza Margherita · 2 dilim
+          Margherita Pizza · 2 slices
         </div>
       </div>
     </div>

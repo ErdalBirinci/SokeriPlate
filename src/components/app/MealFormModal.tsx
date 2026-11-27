@@ -31,8 +31,8 @@ interface FormState {
 const EMPTY: FormState = {
   name: '',
   emoji: '🍽',
-  category: 'ana',
-  portionLabel: '1 porsiyon',
+  category: 'main',
+  portionLabel: '1 serving',
   carbsG: '',
   proteinG: '',
   fatG: '',
@@ -84,11 +84,11 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
 
   const handleSave = async () => {
     if (!form.name.trim()) {
-      setError('Yemeğe bir isim ver.');
+      setError('Give the meal a name.');
       return;
     }
     if (num(form.carbsG, -1) < 0 || num(form.proteinG, -1) < 0 || num(form.fatG, -1) < 0) {
-      setError('Makrolar negatif olamaz.');
+      setError('Macros cannot be negative.');
       return;
     }
     setSaving(true);
@@ -98,7 +98,7 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
           name: form.name.trim(),
           emoji: form.emoji,
           category: form.category,
-          portionLabel: form.portionLabel.trim() || '1 porsiyon',
+          portionLabel: form.portionLabel.trim() || '1 serving',
           carbsG: Math.max(0, num(form.carbsG)),
           proteinG: Math.max(0, num(form.proteinG)),
           fatG: Math.max(0, num(form.fatG)),
@@ -107,10 +107,10 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
         },
         existing?.id,
       );
-      toast(existing ? 'Yemek güncellendi.' : 'Yemek hafızaya eklendi.');
+      toast(existing ? 'Meal updated.' : 'Meal added to memory.');
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Yemek kaydedilemedi.');
+      setError(err instanceof Error ? err.message : 'The meal could not be saved.');
       setSaving(false);
     }
   };
@@ -119,12 +119,12 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
     <Modal
       open={open}
       onClose={onClose}
-      title={existing ? 'Yemeği düzenle' : 'Yeni yemek'}
-      subtitle="Makrolar bir kez girilir, hafıza her öğünde kullanır."
+      title={existing ? 'Edit meal' : 'New meal'}
+      subtitle="Enter macros once; your memory uses them for every log."
       size="md"
     >
       <div className="field">
-        <span className="field-label">Simge</span>
+        <span className="field-label">Icon</span>
         <div className="emoji-picker">
           {EMOJI_OPTIONS.map((emoji) => (
             <button
@@ -132,7 +132,7 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
               type="button"
               className={`emoji-option${form.emoji === emoji ? ' is-active' : ''}`}
               onClick={() => update('emoji', emoji)}
-              aria-label={`Simge ${emoji}`}
+              aria-label={`Icon ${emoji}`}
               aria-pressed={form.emoji === emoji}
             >
               {emoji}
@@ -143,12 +143,12 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
 
       <div className="field">
         <label className="field-label" htmlFor="meal-name">
-          Yemek adı
+          Meal name
         </label>
         <input
           id="meal-name"
           className="input"
-          placeholder="örn. Pizza Margherita"
+          placeholder="e.g. Margherita Pizza"
           value={form.name}
           autoFocus
           maxLength={80}
@@ -159,7 +159,7 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
       <div className="form-grid">
         <div className="field">
           <label className="field-label" htmlFor="meal-category">
-            Kategori
+            Category
           </label>
           <select
             id="meal-category"
@@ -176,12 +176,12 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
         </div>
         <div className="field">
           <label className="field-label" htmlFor="meal-portion">
-            Porsiyon tanımı
+            Portion description
           </label>
           <input
             id="meal-portion"
             className="input"
-            placeholder="örn. 1 tabak · 350 g"
+            placeholder="e.g. 1 plate · 350 g"
             value={form.portionLabel}
             maxLength={60}
             onChange={(event) => update('portionLabel', event.target.value)}
@@ -191,13 +191,13 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
 
       <div className="form-section">
         <div className="form-section-head">
-          <span className="field-label">Porsiyon başına makrolar</span>
-          <span className="field-hint">Tahmini değerler yeterli; zamanla kayıtlarınla netleşir.</span>
+          <span className="field-label">Macros per portion</span>
+          <span className="field-hint">Estimates are fine; your logs will refine them over time.</span>
         </div>
         <div className="macro-input-grid">
           <div className="field">
             <label className="field-label" htmlFor="meal-carbs">
-              Karbonhidrat (g)
+              Carbs (g)
             </label>
             <input
               id="meal-carbs"
@@ -229,7 +229,7 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
           </div>
           <div className="field">
             <label className="field-label" htmlFor="meal-fat">
-              Yağ (g)
+              Fat (g)
             </label>
             <input
               id="meal-fat"
@@ -245,7 +245,7 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
           </div>
           <div className="field">
             <label className="field-label" htmlFor="meal-fiber">
-              Lif (g)
+              Fiber (g)
             </label>
             <input
               id="meal-fiber"
@@ -263,23 +263,23 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
       </div>
 
       <div className="macro-preview macro-preview-score">
-        <RiskPill score={score} label={`Pizza Etkisi: ${RISK_LABEL[riskLevel(score)]}`} />
+        <RiskPill score={score} label={`Pizza Effect: ${RISK_LABEL[riskLevel(score)]}`} />
         <span>
           <b>{kcal}</b> kcal
         </span>
         <span>
-          {preview.carbsG} g KH · {preview.proteinG} g protein · {preview.fatG} g yağ
+          {preview.carbsG} g carbs · {preview.proteinG} g protein · {preview.fatG} g fat
         </span>
       </div>
 
       <div className="field">
         <label className="field-label" htmlFor="meal-notes">
-          Not <span className="optional">(isteğe bağlı)</span>
+          Notes <span className="optional">(optional)</span>
         </label>
         <textarea
           id="meal-notes"
           className="input textarea"
-          placeholder="Porsiyon detayı, marka, pişirme şekli…"
+          placeholder="Portion details, brand, cooking method…"
           value={form.notes}
           onChange={(event) => update('notes', event.target.value)}
         />
@@ -294,14 +294,14 @@ export function MealFormModal({ open, onClose, mealId }: MealFormModalProps) {
       <div className="modal-actions-row">
         <span className="action-hint">
           <Icon name="shield" size={13} />
-          Yalnızca bu cihazda saklanır
+          Stored only on this device
         </span>
         <div className="action-group">
           <button type="button" className="btn btn-quiet" onClick={onClose} disabled={saving}>
-            Vazgeç
+            Cancel
           </button>
           <button type="button" className="btn btn-primary" onClick={handleSave} disabled={saving}>
-            {saving ? 'Kaydediliyor…' : existing ? 'Yemeği güncelle' : 'Yemeği kaydet'}
+            {saving ? 'Saving…' : existing ? 'Update meal' : 'Save meal'}
           </button>
         </div>
       </div>
