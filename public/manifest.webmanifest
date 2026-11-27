@@ -1,0 +1,41 @@
+{
+  "name": "SokeriPlate — Öğün Hafızası",
+  "short_name": "SokeriPlate",
+  "description": "T1D için yerel öncelikli öğün, bolus ve 4. saat hafızası. Hesap gerekmez; veriler tarayıcında kalır.",
+  "id": "./",
+  "start_url": "./app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F7F6F1",
+  "theme_color": "#F7F6F1",
+  "lang": "tr",
+  "categories": ["health", "medical", "lifestyle"],
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Öğün kaydet",
+      "short_name": "Öğün",
+      "url": "./app?action=log",
+      "description": "Bugünkü öğünü ve bolusu hızlıca kaydet"
+    },
+    {
+      "name": "Yemek hafızası",
+      "short_name": "Hafıza",
+      "url": "./app?tab=yemekler"
+    }
+  ]
+}

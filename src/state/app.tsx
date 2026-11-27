@@ -1,0 +1,260 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  clearStore,
+  getAll,
+  getOne,
+  mergeBackupData,
+  put,
+  putMany,
+  remove,
+  replaceBackupData,
+  storageState,
+  type StorageInfo,
+} from '../lib/db';
+import { uid } from '../lib/format';
+import { buildDemoData } from '../lib/seed';
+import type { BackupPayload, Entry, EntryInput, ImportMode, Meal, MealInput, Settings } from '../lib/types';
+import { DEFAULT_SETTINGS } from '../lib/types';
+
+interface SettingsRecord {
+  key: string;
+  value: Settings;
+}
+
+interface AppContextValue {
+  ready: boolean;
+  error: string | null;
+  settings: Settings;
+  meals: Meal[];
+  entries: Entry[];
+  storage: StorageInfo;
+  saveMeal: (input: MealInput, id?: string) => Promise<Meal>;
+  deleteMeal: (id: string) => Promise<void>;
+  saveEntry: (input: EntryInput, id?: string) => Promise<Entry>;
+  updateEntry: (id: string, patch: Partial<Entry>) => Promise<void>;
+  deleteEntry: (id: string) => Promise<void>;
+  updateSettings: (patch: Partial<Settings>) => Promise<void>;
+  loadDemo: () => Promise<void>;
+  clearData: () => Promise<void>;
+  importBackup: (payload: BackupPayload, mode?: ImportMode) => Promise<void>;
+  reloadStorage: () => Promise<void>;
+  retry: () => void;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+const byName = (a: Meal, b: Meal) => a.name.localeCompare(b.name, 'tr');
+const byDate = (a: Entry, b: Entry) => b.eatenAt.localeCompare(a.eatenAt);
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [meals, setMeals] = useState<Meal[]>([]);
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [storage, setStorage] = useState<StorageInfo>({ usage: 0, quota: 0, persisted: false });
+  const [attempt, setAttempt] = useState(0);
+
+  const settingsRef = useRef(settings);
+  const mealsRef = useRef(meals);
+  const entriesRef = useRef(entries);
+  settingsRef.current = settings;
+  mealsRef.current = meals;
+  entriesRef.current = entries;
+
+  const refreshStorage = useCallback(async () => {
+    const next = await storageState();
+    setStorage(next);
+  }, []);
+
+  const refresh = useCallback(
+    async (withStorage = true) => {
+      const [storedMeals, storedEntries, record, info] = await Promise.all([
+        getAll<Meal>('meals'),
+        getAll<Entry>('entries'),
+        getOne<SettingsRecord>('settings', 'app'),
+        withStorage ? storageState() : Promise.resolve(null),
+      ]);
+      setMeals([...storedMeals].sort(byName));
+      setEntries([...storedEntries].sort(byDate));
+      const nextSettings: Settings = { ...DEFAULT_SETTINGS, ...(record?.value ?? {}) };
+      settingsRef.current = nextSettings;
+      setSettings(nextSettings);
+      if (info) setStorage(info);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    let active = true;
+    setReady(false);
+    setError(null);
+    refresh()
+      .catch((err: unknown) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : 'Veriler yüklenemedi.');
+      })
+      .finally(() => {
+        if (active) setReady(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refresh, attempt]);
+
+  const updateSettings = useCallback(async (patch: Partial<Settings>) => {
+    const next: Settings = { ...settingsRef.current, ...patch };
+    await put('settings', { key: 'app', value: next });
+    settingsRef.current = next;
+    setSettings(next);
+  }, []);
+
+  const saveMeal = useCallback(async (input: MealInput, id?: string) => {
+    const existing = id ? mealsRef.current.find((meal) => meal.id === id) : undefined;
+    const now = new Date().toISOString();
+    const meal: Meal = {
+      ...input,
+      name: input.name.trim(),
+      id: existing?.id ?? uid('meal'),
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    };
+    await put('meals', meal);
+    setMeals((prev) => [...prev.filter((item) => item.id !== meal.id), meal].sort(byName));
+    void refreshStorage();
+    return meal;
+  }, [refreshStorage]);
+
+  const deleteMeal = useCallback(async (id: string) => {
+    await remove('meals', id);
+    setMeals((prev) => prev.filter((meal) => meal.id !== id));
+    void refreshStorage();
+  }, [refreshStorage]);
+
+  const saveEntry = useCallback(async (input: EntryInput, id?: string) => {
+    const existing = id ? entries.find((entry) => entry.id === id) : undefined;
+    const meal = mealsRef.current.find((item) => item.id === input.mealId);
+    if (!meal && !existing) {
+      throw new Error('Bu yemek bulunamadı. Silinmiş olabilir.');
+    }
+    const portion = Math.max(0.1, input.portion);
+    const entry: Entry = {
+      ...input,
+      portion,
+      id: existing?.id ?? uid('entry'),
+      mealName: meal?.name ?? existing?.mealName ?? 'Silinmiş yemek',
+      carbsG: meal ? Math.round(meal.carbsG * portion) : existing?.carbsG ?? 0,
+      bolusUnits: Math.max(0, input.bolusUnits),
+      createdAt: existing?.createdAt ?? new Date().toISOString(),
+    };
+    await put('entries', entry);
+    setEntries((prev) => [entry, ...prev.filter((item) => item.id !== entry.id)].sort(byDate));
+    void refreshStorage();
+    return entry;
+  }, [entries, refreshStorage]);
+
+  const updateEntry = useCallback(async (id: string, patch: Partial<Entry>) => {
+    const current = entriesRef.current.find((entry) => entry.id === id);
+    if (!current) throw new Error('Kayıt bulunamadı.');
+    const next: Entry = { ...current, ...patch, id: current.id, createdAt: current.createdAt };
+    await put('entries', next);
+    setEntries((prev) => prev.map((entry) => (entry.id === id ? next : entry)).sort(byDate));
+    void refreshStorage();
+  }, [refreshStorage]);
+
+  const deleteEntry = useCallback(async (id: string) => {
+    await remove('entries', id);
+    setEntries((prev) => prev.filter((entry) => entry.id !== id));
+    void refreshStorage();
+  }, [refreshStorage]);
+
+  const loadDemo = useCallback(async () => {
+    const demo = buildDemoData();
+    await putMany('meals', demo.meals);
+    await putMany('entries', demo.entries);
+    await refresh();
+  }, [refresh]);
+
+  const clearData = useCallback(async () => {
+    await clearStore('meals');
+    await clearStore('entries');
+    await refresh();
+  }, [refresh]);
+
+  const importBackup = useCallback(
+    async (payload: BackupPayload, mode: ImportMode = 'replace') => {
+      if (mode === 'replace') {
+        await replaceBackupData(payload.meals, payload.entries, payload.settings);
+      } else {
+        // Merge keeps this device's profile/targets; imported records win on the same id.
+        await mergeBackupData(payload.meals, payload.entries);
+      }
+      await refresh();
+    },
+    [refresh],
+  );
+
+  const reloadStorage = useCallback(async () => {
+    await refreshStorage();
+  }, [refreshStorage]);
+
+  const retry = useCallback(() => setAttempt((value) => value + 1), []);
+
+  const value = useMemo<AppContextValue>(
+    () => ({
+      ready,
+      error,
+      settings,
+      meals,
+      entries,
+      storage,
+      saveMeal,
+      deleteMeal,
+      saveEntry,
+      updateEntry,
+      deleteEntry,
+      updateSettings,
+      loadDemo,
+      clearData,
+      importBackup,
+      reloadStorage,
+      retry,
+    }),
+    [
+      ready,
+      error,
+      settings,
+      meals,
+      entries,
+      storage,
+      saveMeal,
+      deleteMeal,
+      saveEntry,
+      updateEntry,
+      deleteEntry,
+      updateSettings,
+      loadDemo,
+      clearData,
+      importBackup,
+      reloadStorage,
+      retry,
+    ],
+  );
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+export function useApp(): AppContextValue {
+  const context = useContext(AppContext);
+  if (!context) throw new Error('useApp, AppProvider içinde kullanılmalı.');
+  return context;
+}

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SokeriPlate">
+  <defs>
+    <linearGradient id="plateBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FBFAF4" />
+      <stop offset="1" stop-color="#EDF2EA" />
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#12876D" />
+      <stop offset="1" stop-color="#0A5344" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#plateBg)" />
+  <circle cx="256" cy="262" r="150" fill="#FFFFFF" stroke="#DDE4DA" stroke-width="4" />
+  <circle cx="256" cy="262" r="122" fill="none" stroke="#E8EDE6" stroke-width="10" />
+  <path d="M256 112a150 150 0 0 1 150 150" fill="none" stroke="url(#rim)" stroke-width="26" stroke-linecap="round" />
+  <path d="M106 262a150 150 0 0 1 44-106" fill="none" stroke="#FF8A64" stroke-width="16" stroke-linecap="round" />
+  <circle cx="256" cy="262" r="44" fill="#0E7A63" />
+  <circle cx="256" cy="262" r="16" fill="#F7F6F1" />
+</svg>

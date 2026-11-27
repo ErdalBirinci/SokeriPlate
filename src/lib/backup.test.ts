@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import { buildBackupText, parseBackup } from './backup';
+import { decryptBackupText, encryptBackupText } from './crypto';
+import type { Entry, GlucoseUnit, Meal, Settings } from './types';
+
+const CREATED = '2026-11-27T09:00:00.000Z';
+
+const meal: Meal = {
+  id: 'meal-test',
+  name: 'Test Öğün',
+  emoji: '🍽',
+  category: 'ana',
+  portionLabel: '1 porsiyon',
+  carbsG: 40,
+  proteinG: 15,
+  fatG: 10,
+  fiberG: 3,
+  notes: '',
+  createdAt: CREATED,
+  updatedAt: CREATED,
+};
+
+function makeEntry(cgm2hValue: number | null, cgm4hValue: number | null): Entry {
+  return {
+    id: 'entry-test',
+    mealId: meal.id,
+    mealName: meal.name,
+    eatenAt: CREATED,
+    portion: 1,
+    carbsG: 40,
+    bolusUnits: 4,
+    bolusKind: 'standard',
+    extendedPct: null,
+    extendedHours: null,
+    cgm2h: 'green',
+    cgm4h: 'red',
+    cgm2hValue,
+    cgm4hValue,
+    notes: '',
+    createdAt: CREATED,
+  };
+}
+
+function makeSettings(unit: GlucoseUnit): Settings {
+  return { name: 'Test', unit, targetLow: 70, targetHigh: 180, onboarded: true };
+}
+
+describe('backup CGM values', () => {
+  // CGM values are stored in mg/dL. Restoring an mmol/L backup used to run the
+  // values through toMgdl() a second time, turning 120 mg/dL into 2162 mg/dL.
+  it.each(['mmol', 'mgdl'] as const)(
+    'keeps mg/dL CGM values intact when the backup unit is %s',
+    (unit) => {
+      const text = buildBackupText([meal], [makeEntry(120, 210)], makeSettings(unit));
+      const parsed = parseBackup(text);
+
+      expect(parsed.settings.unit).toBe(unit);
+      expect(parsed.entries).toHaveLength(1);
+      expect(parsed.entries[0].cgm2hValue).toBe(120);
+      expect(parsed.entries[0].cgm4hValue).toBe(210);
+    },
+  );
+
+  it('keeps unmeasured CGM values empty after an mmol/L restore', () => {
+    const text = buildBackupText([meal], [makeEntry(null, null)], makeSettings('mmol'));
+    const parsed = parseBackup(text);
+
+    expect(parsed.entries[0].cgm2hValue).toBeNull();
+    expect(parsed.entries[0].cgm4hValue).toBeNull();
+  });
+});
+
+describe('encrypted backup round-trip', () => {
+  it('decrypts and parses the same payload, including optional meal context', async () => {
+    const entry: Entry = {
+      ...makeEntry(120, 210),
+      preBolusMin: 15,
+      context: ['ev', 'hareket'],
+    };
+    const encrypted = await encryptBackupText(
+      buildBackupText([meal], [entry], makeSettings('mmol')),
+      'e2e-sifre-123',
+    );
+
+    const parsed = parseBackup(await decryptBackupText(encrypted, 'e2e-sifre-123'));
+
+    expect(parsed.meals[0].id).toBe(meal.id);
+    expect(parsed.entries[0]).toMatchObject({
+      cgm2hValue: 120,
+      cgm4hValue: 210,
+      preBolusMin: 15,
+      context: ['ev', 'hareket'],
+    });
+    expect(parsed.settings).toMatchObject({ unit: 'mmol', targetLow: 70, targetHigh: 180 });
+  });
+});

@@ -1,0 +1,177 @@
+/**
+ * Tiny promise wrapper around IndexedDB. Everything stays on this device:
+ * there is no network layer, no account and no sync in SokeriPlate.
+ */
+import type { Entry, Meal, Settings } from './types';
+
+const DB_NAME = 'sokeriplate';
+const DB_VERSION = 1;
+
+export type StoreName = 'meals' | 'entries' | 'settings';
+
+export interface StorageInfo {
+  usage: number;
+  quota: number;
+  persisted: boolean;
+}
+
+let dbPromise: Promise<IDBDatabase> | null = null;
+
+export function openDb(): Promise<IDBDatabase> {
+  if (dbPromise) return dbPromise;
+
+  dbPromise = new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('Bu tarayıcı IndexedDB desteği sunmuyor.'));
+      return;
+    }
+
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains('meals')) {
+        db.createObjectStore('meals', { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains('entries')) {
+        const store = db.createObjectStore('entries', { keyPath: 'id' });
+        store.createIndex('byMeal', 'mealId', { unique: false });
+        store.createIndex('byEatenAt', 'eatenAt', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('settings')) {
+        db.createObjectStore('settings', { keyPath: 'key' });
+      }
+    };
+
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => {
+        db.close();
+        dbPromise = null;
+      };
+      resolve(db);
+    };
+    request.onerror = () => reject(request.error ?? new Error('Veritabanı açılamadı.'));
+    request.onblocked = () => reject(new Error('Veritabanı başka bir sekmede açık.'));
+  });
+
+  return dbPromise;
+}
+
+function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error('Veritabanı isteği başarısız.'));
+  });
+}
+
+export async function getAll<T>(store: StoreName): Promise<T[]> {
+  const db = await openDb();
+  const tx = db.transaction(store, 'readonly');
+  return requestToPromise(tx.objectStore(store).getAll() as IDBRequest<T[]>);
+}
+
+export async function getOne<T>(store: StoreName, key: IDBValidKey): Promise<T | undefined> {
+  const db = await openDb();
+  const tx = db.transaction(store, 'readonly');
+  return requestToPromise(tx.objectStore(store).get(key) as IDBRequest<T | undefined>);
+}
+
+export async function put<T>(store: StoreName, value: T): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(store, 'readwrite');
+  tx.objectStore(store).put(value as unknown as Record<string, unknown> as never);
+  return transactionDone(tx);
+}
+
+export async function putMany<T>(store: StoreName, values: T[]): Promise<void> {
+  if (!values.length) return;
+  const db = await openDb();
+  const tx = db.transaction(store, 'readwrite');
+  const objectStore = tx.objectStore(store);
+  for (const value of values) {
+    objectStore.put(value as unknown as Record<string, unknown> as never);
+  }
+  return transactionDone(tx);
+}
+
+export async function remove(store: StoreName, key: IDBValidKey): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(store, 'readwrite');
+  tx.objectStore(store).delete(key);
+  return transactionDone(tx);
+}
+
+export async function clearStore(store: StoreName): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(store, 'readwrite');
+  tx.objectStore(store).clear();
+  return transactionDone(tx);
+}
+
+/** Merge never clears: imported records are upserted, current ones stay put. */
+export async function mergeBackupData(meals: Meal[], entries: Entry[]): Promise<void> {
+  if (!meals.length && !entries.length) return;
+  const db = await openDb();
+  const tx = db.transaction(['meals', 'entries'], 'readwrite');
+  writeRecords(tx, meals, entries);
+  return transactionDone(tx);
+}
+
+/** Replace is one transaction, so a failed write cannot leave half a backup behind. */
+export async function replaceBackupData(
+  meals: Meal[],
+  entries: Entry[],
+  settings: Settings,
+): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(['meals', 'entries', 'settings'], 'readwrite');
+  tx.objectStore('meals').clear();
+  tx.objectStore('entries').clear();
+  tx.objectStore('settings').clear();
+  writeRecords(tx, meals, entries);
+  tx.objectStore('settings').put({ key: 'app', value: settings });
+  return transactionDone(tx);
+}
+
+function writeRecords(tx: IDBTransaction, meals: Meal[], entries: Entry[]): void {
+  const mealStore = tx.objectStore('meals');
+  const entryStore = tx.objectStore('entries');
+  for (const meal of meals) mealStore.put(meal);
+  for (const entry of entries) entryStore.put(entry);
+}
+
+function transactionDone(tx: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error('Değişiklik kaydedilemedi.'));
+    tx.onabort = () => reject(tx.error ?? new Error('Değişiklik iptal edildi.'));
+  });
+}
+
+export async function storageState(): Promise<StorageInfo> {
+  if (!navigator.storage?.estimate) {
+    return { usage: 0, quota: 0, persisted: false };
+  }
+  try {
+    const estimate = await navigator.storage.estimate();
+    let persisted = false;
+    try {
+      persisted = navigator.storage.persisted ? await navigator.storage.persisted() : false;
+    } catch {
+      persisted = false;
+    }
+    return { usage: estimate.usage ?? 0, quota: estimate.quota ?? 0, persisted };
+  } catch {
+    return { usage: 0, quota: 0, persisted: false };
+  }
+}
+
+export async function requestPersistence(): Promise<boolean> {
+  try {
+    if (!navigator.storage?.persist) return false;
+    return await navigator.storage.persist();
+  } catch {
+    return false;
+  }
+}

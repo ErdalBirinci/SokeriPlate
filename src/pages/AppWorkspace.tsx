@@ -1,0 +1,274 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Dashboard } from '../components/app/Dashboard';
+import { EntryModal } from '../components/app/EntryModal';
+import { InsightsView } from '../components/app/InsightsView';
+import { MealDetailModal } from '../components/app/MealDetailModal';
+import { MealFormModal } from '../components/app/MealFormModal';
+import { FourHourGuide } from '../components/app/FourHourGuide';
+import { MealLibrary } from '../components/app/MealLibrary';
+import { Onboarding } from '../components/app/Onboarding';
+import { SettingsView } from '../components/app/SettingsView';
+import { TagCoachModal } from '../components/app/TagCoachModal';
+import { Icon, Logo, type IconName } from '../components/ui';
+import { formatBytes, formatLongDate } from '../lib/format';
+import { pendingLabels } from '../lib/insights';
+import { navigate, useLocation, useOnline, useSearchParams } from '../lib/router';
+import { useApp } from '../state/app';
+import { withBase } from '../lib/paths';
+
+type TabKey = 'gunluk' | 'yemekler' | 'analiz' | 'ayarlar';
+
+const TABS: Array<{ key: TabKey; label: string; short: string; icon: IconName; path: string }> = [
+  { key: 'gunluk', label: 'Günlük', short: 'Günlük', icon: 'home', path: '/app' },
+  { key: 'yemekler', label: 'Yemekler', short: 'Yemekler', icon: 'book', path: '/app?tab=yemekler' },
+  { key: 'analiz', label: 'Analiz', short: 'Analiz', icon: 'chart', path: '/app?tab=analiz' },
+  { key: 'ayarlar', label: 'Ayarlar', short: 'Ayarlar', icon: 'settings', path: '/app?tab=ayarlar' },
+];
+
+export function AppWorkspace() {
+  const { ready, error, settings, meals, entries, storage, retry } = useApp();
+  const location = useLocation();
+  const params = useSearchParams(location);
+  const online = useOnline();
+
+  const [entryModal, setEntryModal] = useState<{ id?: string; mealId?: string } | null>(null);
+  const [mealForm, setMealForm] = useState<{ id?: string } | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [coachOpen, setCoachOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const handledAction = useRef(false);
+  const handledEntry = useRef<string | null>(null);
+
+  const rawTab = params.get('tab');
+  const tab: TabKey = TABS.some((item) => item.key === rawTab) ? (rawTab as TabKey) : 'gunluk';
+  const pending = useMemo(() => pendingLabels(entries), [entries]);
+
+  useEffect(() => {
+    if (handledAction.current || !settings.onboarded) return;
+    if (params.get('action') === 'log') {
+      handledAction.current = true;
+      setEntryModal({});
+      navigate('/app', { replace: true });
+    }
+  }, [params, settings.onboarded]);
+
+  useEffect(() => {
+    if (!settings.onboarded) return;
+    try {
+      if (window.localStorage.getItem('sokeriplate-four-hour-guide')) return;
+    } catch {
+      return;
+    }
+    setGuideOpen(true);
+    try {
+      window.localStorage.setItem('sokeriplate-four-hour-guide', 'seen');
+    } catch {
+      /* private mode: show once per session */
+    }
+  }, [settings.onboarded]);
+
+  // Calendar reminders land here with the entry id, so the user goes straight
+  // to the right label sheet instead of hunting through the day list.
+  useEffect(() => {
+    if (!settings.onboarded) return;
+    const id = params.get('entry');
+    if (!id || handledEntry.current === id) return;
+    if (!entries.some((entry) => entry.id === id)) return;
+    handledEntry.current = id;
+    setEntryModal({ id });
+    const next = new URLSearchParams(params);
+    next.delete('entry');
+    const query = next.toString();
+    navigate(`/app${query ? `?${query}` : ''}`, { replace: true });
+  }, [params, entries, settings.onboarded]);
+
+  if (!ready) {
+    return (
+      <div className="boot">
+        <div className="boot-inner">
+          <Logo />
+          <span className="boot-spinner" />
+          <p>Yerel hafıza açılıyor…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="boot">
+        <div className="boot-card">
+          <Logo />
+          <h1>Yerel veritabanı açılamadı</h1>
+          <p>{error}</p>
+          <p className="boot-hint">
+            Gizli sekme veya kısıtlı depolama modunda olabilirsin. Normal bir pencerede tekrar dene.
+          </p>
+          <div className="boot-actions">
+            <button type="button" className="btn btn-primary" onClick={retry}>
+              Tekrar dene
+            </button>
+            <button type="button" className="btn btn-quiet" onClick={() => navigate('/')}>
+              Tanıtıma dön
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!settings.onboarded) {
+    return <Onboarding />;
+  }
+
+  const quotaPercent = storage.quota
+    ? Math.max(2, Math.min(100, (storage.usage / storage.quota) * 100))
+    : 2;
+
+  const openLog = (mealId?: string) => setEntryModal({ mealId });
+  const openEntry = (id: string) => setEntryModal({ id });
+  const openMeal = (id: string) => setDetailId(id);
+  const openMealForm = (id?: string) => setMealForm(id ? { id } : {});
+
+  const title = TABS.find((item) => item.key === tab)?.label ?? 'Günlük';
+
+  return (
+    <div className="app">
+      <aside className="app-sidebar">
+        <div className="app-brand">
+          <Logo />
+        </div>
+
+        <nav className="app-nav" aria-label="Uygulama menüsü">
+          {TABS.map((item) => (
+            <a
+              key={item.key}
+              href={withBase(item.path)}
+              className={`app-nav-item${tab === item.key ? ' is-active' : ''}`}
+              aria-current={tab === item.key ? 'page' : undefined}
+              onClick={(event) => {
+                event.preventDefault();
+                navigate(item.path);
+              }}
+            >
+              <Icon name={item.icon} size={17} />
+              {item.label}
+              {item.key === 'gunluk' && pending.length > 0 && (
+                <span className="nav-badge">{pending.length}</span>
+              )}
+            </a>
+          ))}
+        </nav>
+
+        <div className="sidebar-quote">
+          <span className="sidebar-quote-mark">“</span>
+          Aynı yemek, aynı sen. Hafıza sadece hatırlatıyor.
+        </div>
+
+        <div className="sidebar-foot">
+          <div className="storage-card">
+            <div className="storage-card-head">
+              <span className="sidebar-label">Yerel kasa</span>
+              <span className="storage-live" />
+            </div>
+            <b>{formatBytes(storage.usage)}</b>
+            <div className="storage-bar">
+              <span style={{ width: `${quotaPercent}%` }} />
+            </div>
+            <small>Bu tarayıcı · hesap yok</small>
+          </div>
+          <button type="button" className="sidebar-link" onClick={() => navigate('/')}>
+            <Icon name="arrow" size={14} />
+            Tanıtım sayfası
+          </button>
+        </div>
+      </aside>
+
+      <div className="app-main">
+        <header className="app-topbar">
+          <div className="topbar-left">
+            <span className="topbar-title">{title}</span>
+            <span className="topbar-sub">{formatLongDate(new Date())}</span>
+          </div>
+          <div className="topbar-actions">
+            <span className={`offline-pill${online ? '' : ' is-offline'}`}>
+              <Icon name={online ? 'shield' : 'offline'} size={13} />
+              {online ? 'Veriler yerel' : 'Çevrimdışı · yerel'}
+            </span>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              aria-label="Öğün kaydet"
+              onClick={() => openLog()}
+            >
+              <Icon name="plus" size={15} />
+              <span>Öğün kaydet</span>
+            </button>
+          </div>
+        </header>
+
+        <main className="app-content">
+          {tab === 'gunluk' && (
+            <Dashboard
+              onLog={openLog}
+              onOpenEntry={openEntry}
+              onOpenMeal={openMeal}
+              onAddMeal={() => openMealForm()}
+              onOpenCoach={() => setCoachOpen(true)}
+            />
+          )}
+          {tab === 'yemekler' && (
+            <MealLibrary onOpenMeal={openMeal} onAddMeal={() => openMealForm()} onLog={openLog} />
+          )}
+          {tab === 'analiz' && <InsightsView onOpenMeal={openMeal} onLog={() => openLog()} />}
+          {tab === 'ayarlar' && <SettingsView />}
+        </main>
+
+        <nav className="app-mobile-nav" aria-label="Mobil menü">
+          {TABS.map((item) => (
+            <a
+              key={item.key}
+              href={withBase(item.path)}
+              className={`mobile-nav-item${tab === item.key ? ' is-active' : ''}`}
+              aria-current={tab === item.key ? 'page' : undefined}
+              onClick={(event) => {
+                event.preventDefault();
+                navigate(item.path);
+              }}
+            >
+              <Icon name={item.icon} size={19} />
+              <span>{item.short}</span>
+            </a>
+          ))}
+        </nav>
+      </div>
+
+      <TagCoachModal open={coachOpen} onClose={() => setCoachOpen(false)} />
+      <FourHourGuide open={guideOpen} onClose={() => setGuideOpen(false)} />
+      <EntryModal
+        open={entryModal !== null}
+        entryId={entryModal?.id}
+        presetMealId={entryModal?.mealId}
+        onClose={() => setEntryModal(null)}
+        onCreateMeal={() => {
+          setEntryModal(null);
+          openMealForm();
+        }}
+      />
+      <MealFormModal open={mealForm !== null} mealId={mealForm?.id} onClose={() => setMealForm(null)} />
+      <MealDetailModal
+        open={detailId !== null}
+        mealId={detailId}
+        onClose={() => setDetailId(null)}
+        onEdit={(id) => {
+          setDetailId(null);
+          openMealForm(id);
+        }}
+        onLog={(id) => {
+          setDetailId(null);
+          openLog(id);
+        }}
+      />
+    </div>
+  );
+}
