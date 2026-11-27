@@ -53,7 +53,7 @@ export function registerServiceWorker(): void {
 
   window.addEventListener('load', () => {
     navigator.serviceWorker
-      .register(`${import.meta.env.BASE_URL}sw.js`)
+      .register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: 'none' })
       .then((registration) => {
         const check = () => {
           if (registration.waiting && navigator.serviceWorker.controller) announceUpdate(registration.waiting);

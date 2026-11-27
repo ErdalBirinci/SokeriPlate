@@ -1,5 +1,5 @@
 /* SokeriPlate service worker — app shell offline cache. No meal data ever leaves the browser. */
-const CACHE = 'sokeriplate-shell-v2';
+const CACHE = 'sokeriplate-shell-v3';
 const BASE = new URL(self.registration.scope).pathname;
 const SHELL = [
   BASE,
@@ -37,7 +37,7 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-store' })
         .then((response) => {
           const copy = response.clone();
           caches.open(CACHE).then((cache) => cache.put(`${BASE}index.html`, copy)).catch(() => undefined);
