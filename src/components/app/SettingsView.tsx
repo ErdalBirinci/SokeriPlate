@@ -36,8 +36,14 @@ export function SettingsView() {
     loadDemo,
     clearData,
     importBackup,
+    safetySnapshot,
+    restoreSafetySnapshot,
     reloadStorage,
     lockEnabled,
+    autoLock,
+    setAutoLock,
+    hideValues,
+    setHideValues,
     lockApp,
     enableAppLock,
     disableAppLock,
@@ -189,13 +195,24 @@ export function SettingsView() {
     }
   };
 
+  const undoPrevious = () => {
+    void restoreSafetySnapshot()
+      .then(() => toast('Previous data restored.'))
+      .catch((err: unknown) =>
+        toast(err instanceof Error ? err.message : 'The previous data could not be restored.', 'error'),
+      );
+  };
+
   const applyImport = async (mode: ImportMode) => {
     if (!pendingImport || applyingImport) return;
     setApplyingImport(mode);
     try {
       await importBackup(pendingImport, mode);
       setPendingImport(null);
-      toast(mode === 'merge' ? 'Backup merged with your current memory.' : 'Backup restored.');
+      toast(mode === 'merge' ? 'Backup merged with your current memory.' : 'Backup restored.', 'ok', {
+        label: 'Undo',
+        onClick: undoPrevious,
+      });
     } catch (err) {
       // Keep the preview open so the user can retry without picking the file again.
       toast(err instanceof Error ? err.message : 'The backup could not be applied.', 'error');
@@ -237,7 +254,7 @@ export function SettingsView() {
     if (!ok) return;
     try {
       await clearData();
-      toast('All records deleted.');
+      toast('All records deleted.', 'ok', { label: 'Undo', onClick: undoPrevious });
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Records could not be deleted.', 'error');
     }
@@ -299,6 +316,21 @@ export function SettingsView() {
     if (!ok) return;
     disableAppLock();
     toast('App lock disabled.');
+  };
+
+  const handleRestoreSnapshot = async () => {
+    const ok = await confirm({
+      title: 'Restore the last recovery snapshot?',
+      text: 'The current meals, logs and settings will be replaced by the snapshot taken before the last restore, CGM import or delete. Export a backup first if you need this state.',
+      confirmLabel: 'Restore snapshot',
+    });
+    if (!ok) return;
+    try {
+      await restoreSafetySnapshot();
+      toast('Recovery snapshot restored.');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'The snapshot could not be restored.', 'error');
+    }
   };
 
   return (
@@ -551,6 +583,33 @@ export function SettingsView() {
               </div>
             </>
           )}
+
+          {lockEnabled && (
+            <label className="settings-toggle">
+              <input
+                type="checkbox"
+                checked={autoLock}
+                onChange={(event) => setAutoLock(event.target.checked)}
+              />
+              <span>
+                <b>Auto-lock this screen</b>
+                Lock when the tab is hidden or after 10 minutes without activity. This is a privacy screen, not
+                encryption.
+              </span>
+            </label>
+          )}
+          <label className="settings-toggle">
+            <input
+              type="checkbox"
+              checked={hideValues}
+              onChange={(event) => setHideValues(event.target.checked)}
+            />
+            <span>
+              <b>Hide labels while browsing</b>
+              Blur 2/4-hour labels and readings in Journal and History until you open a log. It does not protect an
+              exported file.
+            </span>
+          </label>
         </section>
 
         <section className="settings-card">
@@ -619,6 +678,46 @@ export function SettingsView() {
             <Icon name="info" size={13} />
             Persistent storage makes it harder for the browser to clear data to free space. A backup is still the
             safest option.
+          </p>
+        </section>
+
+        <section className="settings-card">
+          <h2>Data safety</h2>
+          <p>
+            Before a backup restore, CGM label import or “Delete all records”, one local recovery snapshot is kept.
+            It covers meals, logs and settings, and never leaves this browser.
+          </p>
+          {safetySnapshot ? (
+            <div className="backup-health is-fresh">
+              <Icon name="shield" size={15} />
+              <span>
+                <b>{safetySnapshot.reason}</b>
+                <br />
+                {new Date(safetySnapshot.createdAt).toLocaleString('en-US', {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}
+              </span>
+            </div>
+          ) : (
+            <div className="backup-health is-stale">
+              <Icon name="info" size={15} />
+              <span>No recovery snapshot yet. One is created before the next destructive action.</span>
+            </div>
+          )}
+          <div className="settings-actions">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => void handleRestoreSnapshot()}
+              disabled={!safetySnapshot}
+            >
+              <Icon name="clock" size={15} />
+              Restore last snapshot
+            </button>
+          </div>
+          <p className="settings-footnote">
+            <Icon name="info" size={13} /> Only the latest snapshot is kept; it is a recovery point, not a backup.
           </p>
         </section>
 

@@ -10,14 +10,18 @@ import {
 } from 'react';
 import {
   clearStore,
+  createSafetySnapshot as saveSafetySnapshot,
   getAll,
   getOne,
+  getSafetySnapshotInfo,
   mergeBackupData,
   put,
   putMany,
   remove,
   replaceBackupData,
+  restoreSafetySnapshot as restoreSnapshotFromDb,
   storageState,
+  type SafetySnapshotInfo,
   type StorageInfo,
 } from '../lib/db';
 import { uid } from '../lib/format';
@@ -29,6 +33,12 @@ import {
   setAppLock,
   verifyAppLock,
 } from '../lib/lock';
+import {
+  autoLockEnabled as readAutoLock,
+  hideValuesEnabled as readHideValues,
+  setAutoLockPreference,
+  setHideValuesPreference,
+} from '../lib/privacy';
 import type { BackupPayload, Entry, EntryInput, ImportMode, Meal, MealInput, Settings } from '../lib/types';
 import { DEFAULT_SETTINGS } from '../lib/types';
 
@@ -61,6 +71,13 @@ interface AppContextValue {
   loadDemo: () => Promise<void>;
   clearData: () => Promise<void>;
   importBackup: (payload: BackupPayload, mode?: ImportMode) => Promise<void>;
+  safetySnapshot: SafetySnapshotInfo | null;
+  createSafetySnapshot: (reason: string) => Promise<SafetySnapshotInfo>;
+  restoreSafetySnapshot: () => Promise<void>;
+  autoLock: boolean;
+  setAutoLock: (enabled: boolean) => void;
+  hideValues: boolean;
+  setHideValues: (enabled: boolean) => void;
   reloadStorage: () => Promise<void>;
   retry: () => void;
 }
@@ -81,6 +98,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [canUndo, setCanUndo] = useState(false);
   const [lockEnabled, setLockEnabled] = useState(() => hasAppLock());
   const [locked, setLocked] = useState(lockEnabled);
+  const [safetySnapshot, setSafetySnapshot] = useState<SafetySnapshotInfo | null>(null);
+  const [autoLock, setAutoLockState] = useState(() => readAutoLock());
+  const [hideValues, setHideValuesState] = useState(() => readHideValues());
   const lastDeleted = useRef<{ kind: 'meal'; item: Meal } | { kind: 'entry'; item: Entry } | null>(null);
 
   const settingsRef = useRef(settings);
@@ -135,6 +155,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       active = false;
     };
   }, [refresh, attempt]);
+
+  useEffect(() => {
+    let active = true;
+    void getSafetySnapshotInfo()
+      .then((info) => {
+        if (active) setSafetySnapshot(info);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const updateSettings = useCallback(async (patch: Partial<Settings>) => {
     const next: Settings = { ...settingsRef.current, ...patch };
@@ -259,6 +291,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const clearData = useCallback(async () => {
+    if (mealsRef.current.length || entriesRef.current.length) {
+      const info = await saveSafetySnapshot('Before deleting all records', settingsRef.current);
+      setSafetySnapshot(info);
+    }
     await clearStore('meals');
     await clearStore('entries');
     lastDeleted.current = null;
@@ -266,8 +302,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await refresh();
   }, [refresh]);
 
+  const createSafetySnapshot = useCallback(async (reason: string) => {
+    const info = await saveSafetySnapshot(reason, settingsRef.current);
+    setSafetySnapshot(info);
+    return info;
+  }, []);
+
+  const restoreSafetySnapshot = useCallback(async () => {
+    await restoreSnapshotFromDb();
+    await refresh();
+    lastDeleted.current = null;
+    setCanUndo(false);
+  }, [refresh]);
+
   const importBackup = useCallback(
     async (payload: BackupPayload, mode: ImportMode = 'replace') => {
+      const info = await saveSafetySnapshot(
+        mode === 'replace' ? 'Before replacing with a backup' : 'Before merging a backup',
+        settingsRef.current,
+      );
+      setSafetySnapshot(info);
       if (mode === 'replace') {
         await replaceBackupData(payload.meals, payload.entries, payload.settings);
       } else {
@@ -280,6 +334,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     [refresh],
   );
+
+  const setAutoLock = useCallback((enabled: boolean) => {
+    setAutoLockPreference(enabled);
+    setAutoLockState(enabled);
+  }, []);
+
+  const setHideValues = useCallback((enabled: boolean) => {
+    setHideValuesPreference(enabled);
+    setHideValuesState(enabled);
+  }, []);
 
   const reloadStorage = useCallback(async () => {
     await refreshStorage();
@@ -334,6 +398,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       loadDemo,
       clearData,
       importBackup,
+      safetySnapshot,
+      createSafetySnapshot,
+      restoreSafetySnapshot,
+      autoLock,
+      setAutoLock,
+      hideValues,
+      setHideValues,
       reloadStorage,
       retry,
     }),
@@ -361,6 +432,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       loadDemo,
       clearData,
       importBackup,
+      safetySnapshot,
+      createSafetySnapshot,
+      restoreSafetySnapshot,
+      autoLock,
+      setAutoLock,
+      hideValues,
+      setHideValues,
       reloadStorage,
       retry,
     ],

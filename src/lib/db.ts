@@ -5,9 +5,21 @@
 import type { Entry, Meal, Settings } from './types';
 
 const DB_NAME = 'sokeriplate';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
-export type StoreName = 'meals' | 'entries' | 'settings';
+export type StoreName = 'meals' | 'entries' | 'settings' | 'snapshots';
+
+export interface SafetySnapshotInfo {
+  reason: string;
+  createdAt: string;
+}
+
+export interface SafetySnapshot extends SafetySnapshotInfo {
+  id: 'latest';
+  meals: Meal[];
+  entries: Entry[];
+  settings: Settings;
+}
 
 export interface StorageInfo {
   usage: number;
@@ -40,6 +52,9 @@ export function openDb(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains('settings')) {
         db.createObjectStore('settings', { keyPath: 'key' });
+      }
+      if (!db.objectStoreNames.contains('snapshots')) {
+        db.createObjectStore('snapshots', { keyPath: 'id' });
       }
     };
 
@@ -115,6 +130,41 @@ export async function clearStore(store: StoreName): Promise<void> {
   const tx = db.transaction(store, 'readwrite');
   tx.objectStore(store).clear();
   return transactionDone(tx);
+}
+
+/** Keeps one local recovery point before an operation that can replace a lot of data. */
+export async function createSafetySnapshot(reason: string, settings: Settings): Promise<SafetySnapshotInfo> {
+  const db = await openDb();
+  const tx = db.transaction(['meals', 'entries'], 'readonly');
+  const meals = await requestToPromise(tx.objectStore('meals').getAll() as IDBRequest<Meal[]>);
+  const entries = await requestToPromise(tx.objectStore('entries').getAll() as IDBRequest<Entry[]>);
+  const snapshot: SafetySnapshot = {
+    id: 'latest',
+    reason,
+    createdAt: new Date().toISOString(),
+    meals,
+    entries,
+    settings,
+  };
+  await put('snapshots', snapshot);
+  return { reason: snapshot.reason, createdAt: snapshot.createdAt };
+}
+
+export async function getSafetySnapshot(): Promise<SafetySnapshot | undefined> {
+  return getOne<SafetySnapshot>('snapshots', 'latest');
+}
+
+export async function getSafetySnapshotInfo(): Promise<SafetySnapshotInfo | null> {
+  const snapshot = await getSafetySnapshot();
+  return snapshot ? { reason: snapshot.reason, createdAt: snapshot.createdAt } : null;
+}
+
+/** Restoring the snapshot is itself a full replace, so it is atomic like a backup restore. */
+export async function restoreSafetySnapshot(): Promise<SafetySnapshot> {
+  const snapshot = await getSafetySnapshot();
+  if (!snapshot) throw new Error('There is no recovery snapshot to restore.');
+  await replaceBackupData(snapshot.meals, snapshot.entries, snapshot.settings);
+  return snapshot;
 }
 
 /** Merge never clears: imported records are upserted, current ones stay put. */

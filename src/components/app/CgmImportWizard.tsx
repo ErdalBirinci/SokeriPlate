@@ -27,7 +27,7 @@ const SOURCES: Array<{ key: Source; label: string; hint: string }> = [
 ];
 
 export function CgmImportWizard({ open, fileName, text, onClose }: CgmImportWizardProps) {
-  const { entries, settings, updateEntry } = useApp();
+  const { entries, settings, updateEntry, createSafetySnapshot, restoreSafetySnapshot } = useApp();
   const inspection = useMemo(() => inspectCgmFile(text), [text]);
   const [source, setSource] = useState<Source>('auto');
   const [delimiter, setDelimiter] = useState(',');
@@ -91,6 +91,7 @@ export function CgmImportWizard({ open, fileName, text, onClose }: CgmImportWiza
     if (!suggestions.length) return;
     setApplying(true);
     try {
+      await createSafetySnapshot('Before CGM label import');
       for (const suggestion of suggestions) {
         await updateEntry(
           suggestion.entry.id,
@@ -99,7 +100,16 @@ export function CgmImportWizard({ open, fileName, text, onClose }: CgmImportWiza
             : { cgm4h: suggestion.label, cgm4hValue: suggestion.mgdl },
         );
       }
-      toast(`${countLabel(suggestions.length, 'label')} filled from CGM data.`);
+      toast(`${countLabel(suggestions.length, 'label')} filled from CGM data.`, 'ok', {
+        label: 'Undo import',
+        onClick: () => {
+          void restoreSafetySnapshot()
+            .then(() => toast('CGM import undone.'))
+            .catch((err: unknown) =>
+              toast(err instanceof Error ? err.message : 'The import could not be undone.', 'error'),
+            );
+        },
+      });
       onClose();
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Some labels could not be saved.', 'error');

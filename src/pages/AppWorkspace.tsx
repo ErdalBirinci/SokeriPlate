@@ -29,7 +29,23 @@ const TABS: Array<{ key: TabKey; label: string; short: string; icon: IconName; p
 ];
 
 export function AppWorkspace() {
-  const { ready, error, settings, meals, entries, storage, retry, locked, unlockApp, disableAppLock } = useApp();
+  const {
+    ready,
+    error,
+    settings,
+    meals,
+    entries,
+    storage,
+    retry,
+    locked,
+    unlockApp,
+    disableAppLock,
+    lockEnabled,
+    lockApp,
+    autoLock,
+    hideValues,
+    setHideValues,
+  } = useApp();
   const location = useLocation();
   const params = useSearchParams(location);
   const online = useOnline();
@@ -93,6 +109,29 @@ export function AppWorkspace() {
     navigate(`/app/${query ? `?${query}` : ''}`, { replace: true });
   }, [params, entries, settings.onboarded]);
 
+  useEffect(() => {
+    if (!lockEnabled || !autoLock || locked) return;
+    let lastActivity = Date.now();
+    const markActive = () => {
+      lastActivity = Date.now();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') lockApp();
+    };
+    const timer = window.setInterval(() => {
+      if (Date.now() - lastActivity >= 10 * 60_000) lockApp();
+    }, 30_000);
+    document.addEventListener('pointerdown', markActive, { passive: true });
+    document.addEventListener('keydown', markActive);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('pointerdown', markActive);
+      document.removeEventListener('keydown', markActive);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [autoLock, lockEnabled, locked, lockApp]);
+
   if (!ready) {
     return (
       <div className="boot">
@@ -148,7 +187,7 @@ export function AppWorkspace() {
   const title = TABS.find((item) => item.key === tab)?.label ?? 'Journal';
 
   return (
-    <div className="app">
+    <div className={`app${hideValues ? ' hide-values' : ''}`}>
       <aside className="app-sidebar">
         <div className="app-brand">
           <Logo />
@@ -210,6 +249,16 @@ export function AppWorkspace() {
               <Icon name={online ? 'shield' : 'offline'} size={13} />
               {online ? 'Data is local' : 'Offline · local'}
             </span>
+            <button
+              type="button"
+              className={`btn btn-quiet btn-sm privacy-toggle${hideValues ? ' is-active' : ''}`}
+              aria-pressed={hideValues}
+              onClick={() => setHideValues(!hideValues)}
+              title={hideValues ? 'Show labels' : 'Hide labels while browsing'}
+            >
+              <Icon name={hideValues ? 'eyeOff' : 'eye'} size={14} />
+              <span>{hideValues ? 'Labels hidden' : 'Hide labels'}</span>
+            </button>
             <button
               type="button"
               className="btn btn-primary btn-sm"

@@ -28,6 +28,7 @@ import {
   toast,
 } from '../ui';
 import { WeeklyReviewCard } from './WeeklyReviewCard';
+import { QuickLabelBar } from './QuickLabelBar';
 
 interface DashboardProps {
   onLog: (mealId?: string) => void;
@@ -211,31 +212,33 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
                 {todayEntries.map((entry) => {
                   const insight = insightByMeal.get(entry.mealId);
                   return (
-                    <button
-                      type="button"
-                      className="entry-row"
-                      key={entry.id}
-                      onClick={() => onOpenEntry(entry.id)}
-                    >
-                      <span className="entry-time">{formatClock(entry.eatenAt)}</span>
-                      <span className="entry-emoji">{insight?.emoji ?? '🍽'}</span>
-                      <span className="entry-main">
-                        <b>{entry.mealName}</b>
-                        <small>
-                          {entry.carbsG} g carbs · {entry.bolusUnits} U · {BOLUS_LABEL[entry.bolusKind]}
-                          {entry.portion !== 1 ? ` · ${entry.portion} servings` : ''}
-                        </small>
-                      </span>
-                      <span className="entry-tags">
-                        <span className="tag-label">2h</span>
-                        <TrafficChip value={entry.cgm2h} muted />
-                        <span className="tag-label">4h</span>
-                        <TrafficChip value={entry.cgm4h} muted />
-                      </span>
-                      <span className="entry-chevron">
-                        <Icon name="chevron" size={15} />
-                      </span>
-                    </button>
+                    <div className="entry-row-wrap" key={entry.id}>
+                      <button
+                        type="button"
+                        className="entry-row"
+                        onClick={() => onOpenEntry(entry.id)}
+                      >
+                        <span className="entry-time">{formatClock(entry.eatenAt)}</span>
+                        <span className="entry-emoji">{insight?.emoji ?? '🍽'}</span>
+                        <span className="entry-main">
+                          <b>{entry.mealName}</b>
+                          <small>
+                            {entry.carbsG} g carbs · {entry.bolusUnits} U · {BOLUS_LABEL[entry.bolusKind]}
+                            {entry.portion !== 1 ? ` · ${entry.portion} servings` : ''}
+                          </small>
+                        </span>
+                        <span className="entry-tags">
+                          <span className="tag-label">2h</span>
+                          <TrafficChip value={entry.cgm2h} muted />
+                          <span className="tag-label">4h</span>
+                          <TrafficChip value={entry.cgm4h} muted />
+                        </span>
+                        <span className="entry-chevron">
+                          <Icon name="chevron" size={15} />
+                        </span>
+                      </button>
+                      <QuickLabelBar entry={entry} />
+                    </div>
                   );
                 })}
               </div>

@@ -59,6 +59,7 @@ export function LockScreen({
               className="input"
               type="password"
               autoComplete="current-password"
+              aria-describedby="lock-privacy-note"
               value={passcode}
               onChange={(event) => setPasscode(event.target.value)}
               onKeyDown={(event) => {
@@ -81,7 +82,7 @@ export function LockScreen({
             {busy ? 'Checking…' : 'Unlock journal'}
             {!busy && <Icon name="arrow" size={16} />}
           </button>
-          <div className="lock-privacy">
+          <div className="lock-privacy" id="lock-privacy-note">
             <Icon name="shield" size={16} />
             <span>
               <b>Screen lock only — not encryption.</b> It hides the journal, but it does not encrypt the IndexedDB

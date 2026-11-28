@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Meal } from '../../lib/types';
 import { Icon } from '../ui';
 
@@ -14,6 +14,7 @@ export function MealCombobox({ meals, value, recentIds, onChange }: MealCombobox
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
   const selected = meals.find((meal) => meal.id === value);
 
   const ordered = useMemo(() => {
@@ -53,8 +54,12 @@ export function MealCombobox({ meals, value, recentIds, onChange }: MealCombobox
         <input
           className="input"
           role="combobox"
+          aria-label="Choose a meal"
           aria-expanded={open}
-          aria-controls="meal-combobox-list"
+          aria-controls={listId}
+          aria-activedescendant={
+            open && filtered[active] ? `${listId}-option-${active}` : undefined
+          }
           aria-autocomplete="list"
           autoComplete="off"
           placeholder="Search your meals…"
@@ -88,12 +93,13 @@ export function MealCombobox({ meals, value, recentIds, onChange }: MealCombobox
         <Icon name="chevron" size={14} className="meal-combobox-chevron" />
       </div>
       {open && (
-        <div className="meal-combobox-list" id="meal-combobox-list" role="listbox">
+        <div className="meal-combobox-list" id={listId} role="listbox">
           {filtered.length ? (
             filtered.map((meal, index) => (
               <button
                 type="button"
                 key={meal.id}
+                id={`${listId}-option-${index}`}
                 role="option"
                 aria-selected={meal.id === value}
                 className={`meal-combobox-option${index === active ? ' is-active' : ''}`}
