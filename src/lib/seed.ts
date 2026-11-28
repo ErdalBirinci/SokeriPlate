@@ -199,6 +199,18 @@ const DEMO_MEALS: DemoMeal[] = [
 const HOURS = [8, 13, 19, 20, 12, 18, 21, 9];
 const MINUTES = [10, 25, 40, 5];
 
+/**
+ * Pre-bolus minutes for some logs, none for others, so the analytics panel
+ * has a real comparison instead of its empty state.
+ */
+const PRE_BOLUS: Record<string, Array<number | null>> = {
+  pizza: [20, null, null, 15, null],
+  biryani: [15, 20, null, null, null],
+  sushi: [null, 15, 18, null],
+  'greek-salad': [15, null, null],
+  'berry-bowl': [null, 18, null],
+};
+
 function demoGlucose(light: TrafficLight | null, seed: number): number | null {
   if (!light) return null;
   const base = light === 'green' ? 118 : light === 'yellow' ? 174 : 238;
@@ -213,6 +225,7 @@ function buildEntry(
   twoHour: TrafficLight | null,
   fourHour: TrafficLight | null,
   seed: number,
+  preBolusMin: number | null,
   live = false,
 ): Entry {
   const carbs = Math.round(meal.carbsG * portion);
@@ -235,6 +248,7 @@ function buildEntry(
     cgm2hValue: demoGlucose(twoHour, seed + 1),
     cgm4hValue: demoGlucose(fourHour, seed + 4),
     notes,
+    preBolusMin,
     createdAt: eatenAt.toISOString(),
   };
 }
@@ -288,6 +302,7 @@ export function buildDemoData(): { meals: Meal[]; entries: Entry[] } {
           twoHour,
           fourHour,
           mealIndex * 3 + outcomeIndex,
+          PRE_BOLUS[meal.key]?.[outcomeIndex] ?? null,
         ),
       );
     });
@@ -303,6 +318,7 @@ export function buildDemoData(): { meals: Meal[]; entries: Entry[] } {
       'green',
       null,
       2,
+      null,
       true,
     ),
   );
@@ -317,6 +333,7 @@ export function buildDemoData(): { meals: Meal[]; entries: Entry[] } {
       null,
       null,
       1,
+      null,
       true,
     ),
   );

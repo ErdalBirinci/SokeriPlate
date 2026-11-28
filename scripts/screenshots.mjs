@@ -96,6 +96,16 @@ async function main() {
     for (const view of ['Analytics', 'History', 'Settings']) {
       await nav.getByRole('link', { name: view }).click();
       await desktop.page.getByRole('heading', { name: view, level: 1 }).waitFor();
+      if (view === 'Analytics') {
+        // The KPIs fill the first screen, so frame the pre-bolus comparison
+        // below them to show that panel with its demo pairs.
+        const preBolus = desktop.page.locator('.strategy-panel').filter({ hasText: 'Pre-bolus timing' });
+        await preBolus.waitFor({ state: 'visible' });
+        await preBolus.evaluate((element) => {
+          const top = element.getBoundingClientRect().top + window.scrollY;
+          window.scrollTo(0, Math.max(0, top - 360));
+        });
+      }
       await shoot(desktop.page, `${view.toLowerCase()}.png`, { waitMs: 400 });
     }
 
