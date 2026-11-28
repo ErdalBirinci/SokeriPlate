@@ -151,12 +151,24 @@ export function ClinicalReport({ open, onClose }: { open: boolean; onClose: () =
   }, [meals, filtered]);
 
   const print = () => {
+    const html = reportHtml(filtered, meals, settings, days);
     const popup = window.open('', '_blank', 'width=960,height=760');
     if (!popup) {
-      toast('The browser blocked the print window. Allow it and try again.', 'error');
+      // Mobile browsers often block the popup, so the report is handed over as
+      // a file the user can open and print from their own PDF viewer.
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `sokeriplate-clinical-report-${days}d.html`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast('The print window was blocked, so the report was downloaded instead.');
       return;
     }
-    popup.document.write(reportHtml(filtered, meals, settings, days));
+    popup.document.write(html);
     popup.document.close();
     popup.focus();
     window.setTimeout(() => popup.print(), 350);

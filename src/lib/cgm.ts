@@ -150,6 +150,62 @@ export function parseCgmFile(text: string, options: CgmParseOptions = {}): CgmRe
   return readings.sort((a, b) => a.at - b.at);
 }
 
+export type CgmVendor = 'dexcom' | 'libre' | 'nightscout' | 'unknown';
+
+export interface CgmVendorMatch {
+  vendor: CgmVendor;
+  label: string;
+  timeIndex: number;
+  valueIndex: number;
+  mmol: boolean;
+}
+
+const VENDOR_SIGNATURES: Array<{ vendor: CgmVendor; label: string; time: RegExp; value: RegExp }> = [
+  {
+    vendor: 'dexcom',
+    label: 'Dexcom Clarity export',
+    time: /timestamp \(yyyy-mm-dd/i,
+    value: /glucose value/i,
+  },
+  {
+    vendor: 'libre',
+    label: 'LibreView export',
+    time: /device timestamp|meter timestamp/i,
+    value: /historic glucose|scan glucose/i,
+  },
+];
+
+/**
+ * Recognises the two CSV exports people actually download from their CGM apps,
+ * so the import wizard can preselect the right columns instead of asking.
+ */
+export function detectCgmVendor(text: string): CgmVendorMatch | null {
+  const trimmed = text.replace(/^\uFEFF/, '').trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    return /"sgv"/i.test(trimmed)
+      ? { vendor: 'nightscout', label: 'Nightscout JSON', timeIndex: 0, valueIndex: 0, mmol: false }
+      : null;
+  }
+  const firstLine = trimmed.split(/\r?\n/, 1)[0] ?? '';
+  const header = splitCsv(firstLine, detectDelimiter(firstLine))[0]?.map(normalizeHeader) ?? [];
+  if (!header.length) return null;
+  for (const signature of VENDOR_SIGNATURES) {
+    const timeIndex = header.findIndex((cell) => signature.time.test(cell));
+    const valueIndex = header.findIndex((cell) => signature.value.test(cell));
+    if (timeIndex >= 0 && valueIndex >= 0) {
+      return {
+        vendor: signature.vendor,
+        label: signature.label,
+        timeIndex,
+        valueIndex,
+        mmol: header[valueIndex]?.includes('mmol') ?? false,
+      };
+    }
+  }
+  return null;
+}
+
 /** Gives the importer a safe preview without changing any record. */
 export function inspectCgmFile(text: string): CgmFileInspection | null {
   const trimmed = text.replace(/^\uFEFF/, '').trim();

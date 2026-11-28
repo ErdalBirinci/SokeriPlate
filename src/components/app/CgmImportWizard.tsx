@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  detectCgmVendor,
   inspectCgmFile,
   parseCgmFile,
   suggestCgmLabels,
@@ -29,6 +30,7 @@ const SOURCES: Array<{ key: Source; label: string; hint: string }> = [
 export function CgmImportWizard({ open, fileName, text, onClose }: CgmImportWizardProps) {
   const { entries, settings, updateEntry, createSafetySnapshot, restoreSafetySnapshot } = useApp();
   const inspection = useMemo(() => inspectCgmFile(text), [text]);
+  const vendor = useMemo(() => detectCgmVendor(text), [text]);
   const [source, setSource] = useState<Source>('auto');
   const [delimiter, setDelimiter] = useState(',');
   const [timeIndex, setTimeIndex] = useState(0);
@@ -137,6 +139,11 @@ export function CgmImportWizard({ open, fileName, text, onClose }: CgmImportWiza
             <div>
               <b>Choose the source</b>
               <p>Nothing is uploaded. The file is read in this tab only.</p>
+              {vendor && (
+                <p className="settings-hint">
+                  <Icon name="check" size={13} /> {vendor.label} recognised, columns preselected.
+                </p>
+              )}
             </div>
           </div>
           <div className="wizard-sources">
