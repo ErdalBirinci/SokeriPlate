@@ -97,16 +97,18 @@ async function main() {
       await nav.getByRole('link', { name: view }).click();
       await desktop.page.getByRole('heading', { name: view, level: 1 }).waitFor();
       if (view === 'Analytics') {
-        // The KPIs fill the first screen, so frame the pre-bolus comparison
-        // below them to show that panel with its demo pairs.
+        // Fit the page title and the pre-bolus comparison into one frame by
+        // growing this shot instead of cropping the top of the page.
         const preBolus = desktop.page.locator('.strategy-panel').filter({ hasText: 'Pre-bolus timing' });
         await preBolus.waitFor({ state: 'visible' });
-        await preBolus.evaluate((element) => {
-          const top = element.getBoundingClientRect().top + window.scrollY;
-          window.scrollTo(0, Math.max(0, top - 360));
-        });
+        const height = await preBolus.evaluate((element) =>
+          Math.ceil(element.getBoundingClientRect().bottom + window.scrollY + 24),
+        );
+        await desktop.page.setViewportSize({ width: 1440, height: Math.min(2200, height) });
+        await desktop.page.evaluate(() => window.scrollTo(0, 0));
       }
       await shoot(desktop.page, `${view.toLowerCase()}.png`, { waitMs: 400 });
+      if (view === 'Analytics') await desktop.page.setViewportSize({ width: 1440, height: 900 });
     }
 
     const reminderCard = desktop.page.locator('.settings-card').filter({ hasText: 'Check-in reminders' });
