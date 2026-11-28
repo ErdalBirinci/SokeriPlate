@@ -14,6 +14,7 @@ import { TagCoachModal } from '../components/app/TagCoachModal';
 import { Icon, Logo, type IconName } from '../components/ui';
 import { formatBytes, formatLongDate } from '../lib/format';
 import { pendingLabels } from '../lib/insights';
+import { fireDueReminders, remindersEnabled } from '../lib/reminders';
 import { navigate, useLocation, useOnline, useSearchParams } from '../lib/router';
 import { useApp } from '../state/app';
 import { withBase } from '../lib/paths';
@@ -45,6 +46,9 @@ export function AppWorkspace() {
     autoLock,
     hideValues,
     setHideValues,
+    loadDemo,
+    updateSettings,
+    captureAutoSnapshot,
   } = useApp();
   const location = useLocation();
   const params = useSearchParams(location);
@@ -57,6 +61,7 @@ export function AppWorkspace() {
   const [guideOpen, setGuideOpen] = useState(false);
   const handledAction = useRef(false);
   const handledEntry = useRef<string | null>(null);
+  const handledDemo = useRef(false);
 
   const rawTab = params.get('tab');
   const tab: TabKey = TABS.some((item) => item.key === rawTab) ? (rawTab as TabKey) : 'log';
@@ -89,6 +94,47 @@ export function AppWorkspace() {
       /* private mode: show once per session */
     }
   }, [settings.onboarded]);
+
+  // Closing the tab stops browser notifications, so the entry point from the
+  // landing page can seed sample data and drop the visitor into the journal.
+  useEffect(() => {
+    if (!ready || params.get('demo') !== '1' || handledDemo.current) return;
+    handledDemo.current = true;
+    void (async () => {
+      try {
+        await loadDemo();
+        if (!settings.onboarded) await updateSettings({ onboarded: true });
+        navigate('/app/', { replace: true });
+      } catch {
+        navigate('/app/', { replace: true });
+      }
+    })();
+  }, [ready, params, loadDemo, settings.onboarded, updateSettings]);
+
+  // The 2h/4h check-ins are the whole point of the journal, so they ping while
+  // the app is open instead of waiting for the user to remember.
+  useEffect(() => {
+    if (!ready || !settings.onboarded || locked || !remindersEnabled()) return;
+    const tick = () => {
+      void fireDueReminders(entries).catch(() => undefined);
+    };
+    tick();
+    const timer = window.setInterval(tick, 60_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [ready, settings.onboarded, locked, entries]);
+
+  // One recovery point per day, so local-only data always has a way back.
+  useEffect(() => {
+    if (!ready || !settings.onboarded || locked) return;
+    void captureAutoSnapshot().catch(() => undefined);
+  }, [ready, settings.onboarded, locked, captureAutoSnapshot]);
 
   // Calendar reminders land here with the entry id, so the user goes straight
   // to the right label sheet instead of hunting through the day list.

@@ -731,6 +731,75 @@
   color: #a8452a;
 }
 
+.chip-button-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.pending-late {
+  font-style: normal;
+  font-weight: 700;
+  color: #a8452a;
+}
+
+.pending-soon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid #f0e0c4;
+  background: #fdf8ec;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+
+.pending-soon > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.pending-soon svg {
+  color: #b5802a;
+  flex: none;
+}
+
+.snapshot-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.snapshot-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.snapshot-list b {
+  display: block;
+  font-size: 12px;
+}
+
+.snapshot-list small {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
 .quick-strip {
   display: flex;
   gap: 7px;

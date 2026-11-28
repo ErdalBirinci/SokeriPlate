@@ -10,18 +10,22 @@ import {
 } from 'react';
 import {
   clearStore,
+  createAutoSnapshot as saveAutoSnapshot,
   createSafetySnapshot as saveSafetySnapshot,
   getAll,
   getOne,
   getSafetySnapshotInfo,
+  listSnapshots,
   mergeBackupData,
   put,
   putMany,
   remove,
   replaceBackupData,
   restoreSafetySnapshot as restoreSnapshotFromDb,
+  restoreSnapshotById,
   storageState,
   type SafetySnapshotInfo,
+  type SnapshotSummary,
   type StorageInfo,
 } from '../lib/db';
 import { uid } from '../lib/format';
@@ -74,6 +78,10 @@ interface AppContextValue {
   safetySnapshot: SafetySnapshotInfo | null;
   createSafetySnapshot: (reason: string) => Promise<SafetySnapshotInfo>;
   restoreSafetySnapshot: () => Promise<void>;
+  snapshots: SnapshotSummary[];
+  refreshSnapshots: () => Promise<void>;
+  captureAutoSnapshot: () => Promise<SnapshotSummary | null>;
+  restoreSnapshot: (id: string) => Promise<void>;
   autoLock: boolean;
   setAutoLock: (enabled: boolean) => void;
   hideValues: boolean;
@@ -99,6 +107,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [lockEnabled, setLockEnabled] = useState(() => hasAppLock());
   const [locked, setLocked] = useState(lockEnabled);
   const [safetySnapshot, setSafetySnapshot] = useState<SafetySnapshotInfo | null>(null);
+  const [snapshots, setSnapshots] = useState<SnapshotSummary[]>([]);
   const [autoLock, setAutoLockState] = useState(() => readAutoLock());
   const [hideValues, setHideValuesState] = useState(() => readHideValues());
   const lastDeleted = useRef<{ kind: 'meal'; item: Meal } | { kind: 'entry'; item: Entry } | null>(null);
@@ -302,11 +311,49 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await refresh();
   }, [refresh]);
 
-  const createSafetySnapshot = useCallback(async (reason: string) => {
-    const info = await saveSafetySnapshot(reason, settingsRef.current);
-    setSafetySnapshot(info);
-    return info;
+  const refreshSnapshots = useCallback(async () => {
+    setSnapshots(await listSnapshots());
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    void listSnapshots()
+      .then((items) => {
+        if (active) setSnapshots(items);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const createSafetySnapshot = useCallback(
+    async (reason: string) => {
+      const info = await saveSafetySnapshot(reason, settingsRef.current);
+      setSafetySnapshot(info);
+      await refreshSnapshots();
+      return info;
+    },
+    [refreshSnapshots],
+  );
+
+  /** One recovery point per day, so a week of history exists without any user action. */
+  const captureAutoSnapshot = useCallback(async () => {
+    const created = await saveAutoSnapshot(settingsRef.current);
+    await refreshSnapshots();
+    return created;
+  }, [refreshSnapshots]);
+
+  const restoreSnapshot = useCallback(
+    async (id: string) => {
+      await restoreSnapshotById(id);
+      await refresh();
+      await refreshSnapshots();
+      lastDeleted.current = null;
+      setCanUndo(false);
+    },
+    [refresh, refreshSnapshots],
+  );
 
   const restoreSafetySnapshot = useCallback(async () => {
     await restoreSnapshotFromDb();
@@ -329,10 +376,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         await mergeBackupData(payload.meals, payload.entries);
       }
       await refresh();
+      await refreshSnapshots();
       lastDeleted.current = null;
       setCanUndo(false);
     },
-    [refresh],
+    [refresh, refreshSnapshots],
   );
 
   const setAutoLock = useCallback((enabled: boolean) => {
@@ -401,6 +449,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       safetySnapshot,
       createSafetySnapshot,
       restoreSafetySnapshot,
+      snapshots,
+      refreshSnapshots,
+      captureAutoSnapshot,
+      restoreSnapshot,
       autoLock,
       setAutoLock,
       hideValues,
@@ -435,6 +487,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       safetySnapshot,
       createSafetySnapshot,
       restoreSafetySnapshot,
+      snapshots,
+      refreshSnapshots,
+      captureAutoSnapshot,
+      restoreSnapshot,
       autoLock,
       setAutoLock,
       hideValues,

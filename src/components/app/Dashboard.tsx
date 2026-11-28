@@ -17,6 +17,8 @@ import {
 } from '../../lib/insights';
 import { BOLUS_LABEL } from '../../lib/types';
 import { lastBackupAgeDays } from '../../lib/backup';
+import { downloadReminder } from '../../lib/calendar';
+import { lateText, untilText, upcomingChecks } from '../../lib/reminders';
 import { navigate } from '../../lib/router';
 import { useApp } from '../../state/app';
 import {
@@ -49,6 +51,7 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
   );
   const stats = useMemo(() => overallStats(entries, 30), [entries]);
   const pending = useMemo(() => pendingLabels(entries), [entries]);
+  const upcoming = useMemo(() => upcomingChecks(entries), [entries]);
   const todayEntries = useMemo(
     () => entries.filter((entry) => isSameDay(new Date(entry.eatenAt), now)),
     [entries, now],
@@ -270,14 +273,37 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
                 )}
               </span>
             </div>
+            {upcoming.length > 0 && (
+              <div className="pending-soon">
+                <Icon name="clock" size={14} />
+                <span>
+                  Next check in {untilText(upcoming[0].minutesUntil)} · {upcoming[0].entry.mealName} ·{' '}
+                  {upcoming[0].hour}-hour
+                </span>
+                <button
+                  type="button"
+                  className="panel-link"
+                  onClick={() => downloadReminder(upcoming[0].entry, [upcoming[0].hour])}
+                >
+                  Remind me
+                  <Icon name="arrow" size={12} />
+                </button>
+              </div>
+            )}
             {pending.length ? (
               <div className="pending-list">
-                {pending.slice(0, 4).map(({ entry, needs, ageHours }) => (
+                {pending.slice(0, 4).map(({ entry, needs }) => {
+                  const hour = needs[0] === '2h' ? 2 : 4;
+                  const minutesLate = Math.round(
+                    (now.getTime() - (new Date(entry.eatenAt).getTime() + hour * 3_600_000)) / 60_000,
+                  );
+                  return (
                   <div className="pending-item" key={entry.id}>
                     <div className="pending-main">
                       <b>{entry.mealName}</b>
                       <small>
-                        {relativeDay(entry.eatenAt)} · {formatClock(entry.eatenAt)} · {Math.floor(ageHours)} hr ago
+                        {relativeDay(entry.eatenAt)} · {formatClock(entry.eatenAt)} · {hour}-hour{' '}
+                        <em className="pending-late">{lateText(Math.max(1, minutesLate))}</em>
                       </small>
                     </div>
                     <div className="pending-tags">
@@ -299,9 +325,19 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
                           4-hour
                         </button>
                       )}
+                      <button
+                        type="button"
+                        className="chip-button chip-button-quiet"
+                        title="Add these check-ins to your calendar"
+                        aria-label={`Add a calendar reminder for ${entry.mealName}`}
+                        onClick={() => downloadReminder(entry, needs.map((need) => (need === '2h' ? 2 : 4)))}
+                      >
+                        <Icon name="clock" size={13} /> Calendar
+                      </button>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
                 {pending.length > 4 && (
                   <p className="panel-footnote">+{pending.length - 4} more logs waiting.</p>
                 )}

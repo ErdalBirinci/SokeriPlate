@@ -24,6 +24,14 @@ import { isStandalone, onInstallAvailable, promptInstall } from '../../lib/pwa';
 import { requestPersistence } from '../../lib/db';
 import type { BackupPayload, GlucoseUnit, ImportMode } from '../../lib/types';
 import { useApp } from '../../state/app';
+import type { SnapshotSummary } from '../../lib/db';
+import {
+  enableReminders,
+  reminderPermission,
+  remindersEnabled,
+  setRemindersEnabled,
+  type ReminderPermission,
+} from '../../lib/reminders';
 import { Icon, Logo, Modal, Segmented, toast, useConfirm } from '../ui';
 
 export function SettingsView() {
@@ -38,6 +46,8 @@ export function SettingsView() {
     importBackup,
     safetySnapshot,
     restoreSafetySnapshot,
+    snapshots,
+    restoreSnapshot,
     reloadStorage,
     lockEnabled,
     autoLock,
@@ -61,6 +71,8 @@ export function SettingsView() {
     settings.unit === 'mmol' ? fromMgdl(settings.targetHigh, 'mmol').toFixed(1) : String(settings.targetHigh),
   );
   const [installable, setInstallable] = useState(false);
+  const [remindersOn, setRemindersOn] = useState(() => remindersEnabled());
+  const [permission, setPermission] = useState<ReminderPermission>(() => reminderPermission());
   const [backupPassword, setBackupPassword] = useState('');
   const [exportingBackup, setExportingBackup] = useState(false);
   const [savingFolder, setSavingFolder] = useState(false);
@@ -316,6 +328,35 @@ export function SettingsView() {
     if (!ok) return;
     disableAppLock();
     toast('App lock disabled.');
+  };
+
+  const toggleReminders = async (next: boolean) => {
+    if (!next) {
+      setRemindersEnabled(false);
+      setRemindersOn(false);
+      return;
+    }
+    const result = await enableReminders();
+    setPermission(result);
+    setRemindersOn(remindersEnabled());
+    if (result === 'granted') toast('Check-in reminders are on for this browser.');
+    else if (result === 'denied') toast('Notifications are blocked. Calendar reminders still work.', 'error');
+    else if (result === 'unsupported') toast('This browser cannot show local notifications.', 'error');
+  };
+
+  const handleRestorePoint = async (item: SnapshotSummary) => {
+    const ok = await confirm({
+      title: 'Restore this recovery point?',
+      text: 'Meals, logs and settings will be replaced with the snapshot. Export a backup first if you need the current state.',
+      confirmLabel: 'Restore',
+    });
+    if (!ok) return;
+    try {
+      await restoreSnapshot(item.id);
+      toast('Recovery point restored.');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'The recovery point could not be restored.', 'error');
+    }
   };
 
   const handleRestoreSnapshot = async () => {
@@ -610,6 +651,68 @@ export function SettingsView() {
               exported file.
             </span>
           </label>
+        </section>
+
+        <section className="settings-card">
+          <h2>Check-in reminders</h2>
+          <p>
+            The journal is only as good as the 2-hour and 4-hour labels in it. A reminder needs this tab to be open;
+            for a closed tab add the check-ins to your calendar from the journal.
+          </p>
+          <label className="settings-toggle">
+            <input
+              type="checkbox"
+              checked={remindersOn}
+              onChange={(event) => void toggleReminders(event.target.checked)}
+            />
+            <span>
+              <b>Notify me when a check-in is due</b>
+              A local browser notification for a log that is waiting for its label. Nothing leaves this device.
+            </span>
+          </label>
+          {permission === 'denied' && (
+            <p className="settings-hint">
+              Notifications are blocked for this site. Allow them in the browser settings, or use calendar reminders.
+            </p>
+          )}
+          {permission === 'unsupported' && (
+            <p className="settings-hint">
+              This browser cannot show local notifications. Calendar reminders still work.
+            </p>
+          )}
+        </section>
+
+        <section className="settings-card">
+          <h2>Recovery points</h2>
+          <p>
+            One snapshot is stored on this device each day (the last seven are kept), plus one before every restore,
+            import or wipe.
+          </p>
+          {snapshots.length ? (
+            <ul className="snapshot-list">
+              {snapshots.slice(0, 8).map((item) => (
+                <li key={item.id}>
+                  <div>
+                    <b>{item.kind === 'auto' ? 'Daily snapshot' : item.reason}</b>
+                    <small>
+                      {new Date(item.createdAt).toLocaleString('en-GB', {
+                        day: '2-digit',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}{' '}
+                      · {item.meals} meals · {item.entries} logs
+                    </small>
+                  </div>
+                  <button type="button" className="btn btn-quiet btn-sm" onClick={() => void handleRestorePoint(item)}>
+                    Restore
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="settings-hint">No recovery point yet. One is stored the next time the journal opens.</p>
+          )}
         </section>
 
         <section className="settings-card">
