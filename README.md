@@ -76,6 +76,14 @@ The journal is installable as a PWA and keeps the same one-thumb layout at 390 p
 
 <img src="docs/screenshots/journal-mobile.png" alt="Journal on a 390 px phone viewport" width="320">
 
+### Keeping the screenshots current
+
+Every image above is generated, not hand-cropped. `npm run screenshots` starts Vite on
+`127.0.0.1:5198`, opens a fresh Chromium context (no profile, no device data), loads the built-in
+sample week and rewrites all seven files in `docs/screenshots/` with the names this README uses.
+Run it whenever the UI changes and review the image diff before committing. It needs the Playwright
+Chromium install (`npx playwright install chromium`).
+
 ## How the memory works
 
 Everything below is computed on the device from your own logs. There is no model, no server and no
@@ -215,11 +223,12 @@ they reach storage.
 
 ```bash
 npm install
-npm run dev        # http://127.0.0.1:5173
-npm test           # Vitest, 15 files
-npm run test:e2e   # Playwright, starts its own dev server on :5199
-npm run build      # tsc --noEmit + vite build into dist/
-npm run preview    # serve the production build on :4173
+npm run dev          # http://127.0.0.1:5173
+npm test             # Vitest, 15 files
+npm run test:e2e     # Playwright, starts its own dev server on :5199
+npm run build        # tsc --noEmit + vite build into dist/
+npm run preview      # serve the production build on :4173
+npm run screenshots  # regenerate the README images (Vite on :5198)
 ```
 
 Requirements: Node 20+ and a Chromium install for Playwright (`npx playwright install chromium`).
