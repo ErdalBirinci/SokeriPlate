@@ -63,7 +63,7 @@
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(247, 246, 241, 0.76);
+  background: rgba(247, 246, 241, 0.9);
   backdrop-filter: blur(16px) saturate(1.2);
   -webkit-backdrop-filter: blur(16px) saturate(1.2);
   border-bottom: 1px solid rgba(20, 33, 29, 0.06);
@@ -209,6 +209,9 @@
   font-style: italic;
   color: var(--mint);
   font-weight: 500;
+  /* Keep the highlighted phrase on one line: at 1024px it used to split into
+     "4th" at the end of a line and a lone "hour" below. */
+  white-space: nowrap;
   background-image: linear-gradient(180deg, transparent 66%, rgba(255, 201, 166, 0.55) 66%, rgba(255, 201, 166, 0.55) 88%, transparent 88%);
   background-repeat: no-repeat;
   background-size: 100% 100%;
@@ -666,9 +669,9 @@
   align-items: center;
   gap: 7px;
   padding-left: max(24px, calc((100vw - 1200px) / 2));
-  padding-right: 16px;
-  background: var(--bg);
-  box-shadow: 16px 0 18px -12px var(--bg);
+  padding-right: 56px;
+  /* Fade the chips out under the label instead of cutting them mid-word. */
+  background: linear-gradient(90deg, var(--bg) 0 calc(100% - 56px), transparent 100%);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -2900,6 +2903,24 @@
 
   .hero-metrics span {
     font-size: 9.5px;
+  }
+
+  /* The curve is a 500px-wide SVG, so its labels scale down with the card.
+     Larger units keep them readable on a phone instead of ~5px tall. */
+  .curve-ylabel {
+    font-size: 16px;
+  }
+
+  .curve-xlabel {
+    font-size: 16.5px;
+  }
+
+  .curve-window-label {
+    font-size: 13px;
+  }
+
+  .curve-annotation {
+    font-size: 15.5px;
   }
 
   .appmock-body {
