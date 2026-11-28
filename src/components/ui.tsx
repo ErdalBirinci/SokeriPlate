@@ -397,6 +397,7 @@ export function TrafficPicker({
             className={`traffic-option traffic-option-${option.key}${value === option.key ? ' is-active' : ''}`}
             onClick={() => onChange(value === option.key ? null : option.key)}
             aria-pressed={value === option.key}
+            aria-label={`${label}: ${option.label} (${option.sub})`}
           >
             <span className="traffic-dot" />
             <span className="traffic-option-text">

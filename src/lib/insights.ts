@@ -301,6 +301,45 @@ export function contextStats(entries: Entry[]): ContextStat[] {
     .sort((a, b) => b.delayedRate - a.delayedRate || b.pairs - a.pairs);
 }
 
+export interface PreBolusStat {
+  key: 'pre' | 'none';
+  label: string;
+  pairs: number;
+  delayed: number;
+  delayedRate: number;
+}
+
+/**
+ * Descriptive comparison of paired logs with a 10+ minute pre-bolus against
+ * the rest. Nothing is shown until both groups have two paired labels.
+ */
+export function preBolusStats(entries: Entry[]): PreBolusStat[] {
+  const paired = entries.filter((entry) => entry.cgm2h && entry.cgm4h);
+  const groups = [
+    {
+      key: 'pre' as const,
+      label: '≥10 min pre-bolus',
+      rows: paired.filter((entry) => (entry.preBolusMin ?? 0) >= 10),
+    },
+    {
+      key: 'none' as const,
+      label: '<10 min / none',
+      rows: paired.filter((entry) => (entry.preBolusMin ?? 0) < 10),
+    },
+  ];
+  const stats = groups.map((group) => {
+    const delayed = group.rows.filter(hasDelayedRise).length;
+    return {
+      key: group.key,
+      label: group.label,
+      pairs: group.rows.length,
+      delayed,
+      delayedRate: group.rows.length ? delayed / group.rows.length : 0,
+    };
+  });
+  return stats.every((stat) => stat.pairs >= 2) ? stats : [];
+}
+
 export function buildInsights(meals: Meal[], entries: Entry[]): MealInsight[] {
   return meals
     .map((meal) => mealInsight(meal, entries))

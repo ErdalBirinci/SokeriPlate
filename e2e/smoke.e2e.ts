@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 async function seedSample(page: Page) {
-  await page.goto('/app/');
+  await page.goto('/SokeriPlate/app/');
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Start my log' }).click();
   await expect(page.getByRole('navigation', { name: 'App menu' })).toBeVisible();
@@ -97,6 +97,18 @@ test('deleting all records can be undone from the recovery snapshot', async ({ p
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(page.getByText('Previous data restored.')).toBeVisible();
   expect(await logCount(page)).toBe(recordsBefore);
+});
+
+test('the log sheet can reuse last time’s values', async ({ page }) => {
+  await seedSample(page);
+  await page.locator('.quick-chip').filter({ hasText: 'Margherita Pizza' }).click();
+
+  const sheet = page.getByRole('dialog', { name: 'Log a meal' });
+  await expect(sheet.getByText(/Last time:/)).toBeVisible();
+  await expect(sheet.getByRole('button', { name: '2-hour: Green (In range)' })).toBeVisible();
+
+  await sheet.getByRole('button', { name: 'Use last values' }).click();
+  await expect(sheet.locator('#entry-bolus')).toHaveValue(/^\d+(\.\d+)?$/);
 });
 
 test('hide-values mode is a visible, reversible display preference', async ({ page }) => {

@@ -20,6 +20,11 @@ export interface WeeklyReview {
   paired: number;
   delayed: number;
   greenRate: number;
+  /** Logs old enough to have both labels. */
+  eligible: number;
+  /** Of those, how many carry both labels. */
+  complete: number;
+  completionRate: number;
   pending: number;
   topMeal: MealInsight | null;
   contexts: ContextStat[];
@@ -31,6 +36,10 @@ export function buildWeeklyReview(meals: Meal[], entries: Entry[], now = Date.no
   const cutoff = now - 7 * 86_400_000;
   const weeklyEntries = filterByDays(entries, 7);
   const stats = overallStats(weeklyEntries, null);
+  const eligibleEntries = weeklyEntries.filter(
+    (entry) => now - new Date(entry.eatenAt).getTime() >= 4 * 3_600_000,
+  );
+  const complete = eligibleEntries.filter((entry) => entry.cgm2h && entry.cgm4h).length;
   const pending = pendingLabels(entries, now).filter(
     (item) => new Date(item.entry.eatenAt).getTime() >= cutoff,
   );
@@ -89,6 +98,9 @@ export function buildWeeklyReview(meals: Meal[], entries: Entry[], now = Date.no
     paired: stats.trackedPairs,
     delayed: stats.delayedCount,
     greenRate: stats.greenRate,
+    eligible: eligibleEntries.length,
+    complete,
+    completionRate: eligibleEntries.length ? complete / eligibleEntries.length : 0,
     pending: pending.length,
     topMeal,
     contexts: contexts.slice(0, 3),

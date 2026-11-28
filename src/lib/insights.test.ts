@@ -7,6 +7,7 @@ import {
   hasDelayedRise,
   mealInsight,
   pendingLabels,
+  preBolusStats,
   suggestTraffic,
   wilsonInterval,
 } from './insights';
@@ -27,7 +28,12 @@ const meal: Meal = {
   updatedAt: '2026-11-01T10:00:00.000Z',
 };
 
-function entry(index: number, cgm2h: TrafficLight | null, cgm4h: TrafficLight | null): Entry {
+function entry(
+  index: number,
+  cgm2h: TrafficLight | null,
+  cgm4h: TrafficLight | null,
+  preBolusMin: number | null = null,
+): Entry {
   return {
     id: `entry-${index}`,
     mealId: meal.id,
@@ -44,9 +50,27 @@ function entry(index: number, cgm2h: TrafficLight | null, cgm4h: TrafficLight | 
     cgm2hValue: null,
     cgm4hValue: null,
     notes: '',
+    preBolusMin,
     createdAt: `2026-11-${String(index + 1).padStart(2, '0')}T18:00:00.000Z`,
   };
 }
+
+describe('pre-bolus comparison', () => {
+  it('compares delayed rises only when both timing groups have two pairs', () => {
+    const entries = [
+      entry(1, 'green', 'red', 15),
+      entry(2, 'green', 'yellow', 20),
+      entry(3, 'green', 'green', 0),
+      entry(4, 'green', 'green', null),
+    ];
+
+    const stats = preBolusStats(entries);
+    expect(stats.map((stat) => stat.key)).toEqual(['pre', 'none']);
+    expect(stats[0]).toMatchObject({ pairs: 2, delayed: 2, delayedRate: 1 });
+    expect(stats[1]).toMatchObject({ pairs: 2, delayed: 0, delayedRate: 0 });
+    expect(preBolusStats(entries.slice(0, 3))).toEqual([]);
+  });
+});
 
 describe('delayed-rise definitions', () => {
   it('treats a yellow 4-hour result as a delayed rise in the heatmap', () => {

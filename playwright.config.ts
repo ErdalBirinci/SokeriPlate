@@ -8,15 +8,17 @@ export default defineConfig({
   timeout: 30_000,
   expect: { timeout: 5_000 },
   reporter: process.env.CI ? 'github' : 'list',
+  // Test the built artifact, not the dev server: base path, service worker and
+  // production assets are exactly what ships to Pages.
   use: {
-    baseURL: 'http://127.0.0.1:5199',
+    baseURL: 'http://127.0.0.1:5199/SokeriPlate/',
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'npm run dev -- --port 5199',
-    url: 'http://127.0.0.1:5199',
+    command: 'npm run build && npm run preview -- --port 5199',
+    url: 'http://127.0.0.1:5199/SokeriPlate/',
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    timeout: 180_000,
   },
   projects: [
     {

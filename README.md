@@ -227,7 +227,7 @@ npm run dev          # http://127.0.0.1:5173
 npm test             # Vitest, 15 files
 npm run test:e2e     # Playwright, starts its own dev server on :5199
 npm run build        # tsc --noEmit + vite build into dist/
-npm run preview      # serve the production build on :4173
+npm run preview      # serve dist at /SokeriPlate/ on :4173
 npm run screenshots  # regenerate the README images (Vite on :5198)
 ```
 

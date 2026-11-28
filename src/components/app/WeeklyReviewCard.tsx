@@ -51,6 +51,13 @@ export function WeeklyReviewCard({ onOpenCoach, onOpenMeal, onLog }: WeeklyRevie
         </div>
       </div>
 
+      <p className="weekly-completion">
+        <Icon name="check" size={13} />
+        {review.eligible > 0
+          ? `${review.complete} of ${countLabel(review.eligible, 'log')} older than 4 hours have both labels (${formatPercent(review.completionRate)}).`
+          : 'No log older than 4 hours this week yet.'}
+      </p>
+
       <div className="weekly-body">
         <div className="weekly-action">
           <span className="weekly-action-icon">

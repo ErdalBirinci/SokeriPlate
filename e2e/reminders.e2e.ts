@@ -56,7 +56,7 @@ async function installNotificationProbe(page: Page) {
 }
 
 async function startWithSample(page: Page) {
-  await page.goto('/app/');
+  await page.goto('/SokeriPlate/app/');
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Start my log' }).click();
   await expect(page.getByRole('navigation', { name: 'App menu' })).toBeVisible();
@@ -103,7 +103,9 @@ test('a due check-in fires a real browser notification once reminders are on', a
   expect(checkIn, `sent: ${JSON.stringify(sent)}`).toBeTruthy();
   expect(checkIn?.title).toContain('4-hour check-in');
   expect(checkIn?.body).toContain('4-hour mark');
-  expect(checkIn?.via).toBe('page');
+  // The production build registers a service worker, so the dispatch can go
+  // through either the registration or the page constructor.
+  expect(['page', 'service-worker']).toContain(checkIn?.via);
 });
 
 test('the reminder choice is saved from the log sheet and survives a reload', async ({ page }) => {

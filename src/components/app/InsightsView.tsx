@@ -7,6 +7,7 @@ import {
   buildInsights,
   filterByDays,
   overallStats,
+  preBolusStats,
   wilsonInterval,
 } from '../../lib/insights';
 import { useApp } from '../../state/app';
@@ -30,6 +31,7 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
   const insights = useMemo(() => buildInsights(meals, rangeEntries), [meals, rangeEntries]);
   const buckets = useMemo(() => bucketStats(rangeEntries), [rangeEntries]);
   const strategies = useMemo(() => bolusStrategyStats(rangeEntries), [rangeEntries]);
+  const preBolus = useMemo(() => preBolusStats(rangeEntries), [rangeEntries]);
 
   const ranked = useMemo(
     () =>
@@ -263,6 +265,54 @@ export function InsightsView({ onOpenMeal, onLog }: InsightsViewProps) {
           </>
         ) : (
           <p className="muted-line">No paired logs with a bolus type yet. Add 2-hour and 4-hour labels to compare strategies.</p>
+        )}
+      </section>
+
+      <section className="panel strategy-panel">
+        <div className="panel-head">
+          <h2>Pre-bolus timing</h2>
+          <span className="count">paired labels · descriptive only</span>
+        </div>
+        {preBolus.length ? (
+          <>
+            <div className="strategy-grid">
+              {preBolus.map((group) => (
+                <div className="strategy-card" key={group.key}>
+                  <div className="strategy-card-head">
+                    <b>{group.label}</b>
+                    <span>
+                      {countLabel(group.pairs, 'pair')}
+                      {group.pairs < 5 && <em className="small-sample">small sample</em>}
+                    </span>
+                  </div>
+                  <div className="strategy-rate">
+                    {Math.round(group.delayedRate * 100)}%
+                    <small>delayed</small>
+                  </div>
+                  <div className="bucket-track">
+                    <span
+                      className={group.delayedRate >= 0.5 ? 'warm' : ''}
+                      style={{ width: `${Math.max(3, group.delayedRate * 100)}%` }}
+                    />
+                  </div>
+                  <small className="strategy-note">
+                    {group.delayed} of {group.pairs} paired logs · 95% range{' '}
+                    {formatPercent(wilsonInterval(group.delayed, group.pairs).low)}–
+                    {formatPercent(wilsonInterval(group.delayed, group.pairs).high)}
+                  </small>
+                </div>
+              ))}
+            </div>
+            <p className="panel-note">
+              <Icon name="info" size={14} /> Pre-bolus minutes are optional in the log sheet. This compares what
+              happened in the past; it is not a recommendation to change insulin timing or dosing.
+            </p>
+          </>
+        ) : (
+          <p className="muted-line">
+            Two paired labels in each group (10+ minutes vs less) are needed. Add the optional pre-bolus minutes to the
+            log sheet to unlock this comparison.
+          </p>
         )}
       </section>
 

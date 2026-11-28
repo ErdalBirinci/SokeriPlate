@@ -158,6 +158,28 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal,
   const suggestion2h = suggestionFor(value2h);
   const suggestion4h = suggestionFor(value4h);
 
+  // The easiest log is the one that already knows last time's numbers. Show
+  // them as a suggestion; never fill a bolus in without the user's tap.
+  const lastSameMeal = useMemo(() => {
+    if (existing || !mealId) return null;
+    return (
+      [...entries]
+        .filter((entry) => entry.mealId === mealId && entry.bolusUnits > 0)
+        .sort((a, b) => b.eatenAt.localeCompare(a.eatenAt))[0] ?? null
+    );
+  }, [entries, mealId, existing]);
+
+  const useLastValues = () => {
+    if (!lastSameMeal) return;
+    setPortion(Math.min(5, Math.max(0.5, lastSameMeal.portion)));
+    setBolus(String(lastSameMeal.bolusUnits));
+    setKind(lastSameMeal.bolusKind);
+    setExtendedPct(lastSameMeal.extendedPct !== null ? String(lastSameMeal.extendedPct) : '35');
+    setExtendedHours(lastSameMeal.extendedHours !== null ? String(lastSameMeal.extendedHours) : '3');
+    setPreBolus(lastSameMeal.preBolusMin != null ? String(lastSameMeal.preBolusMin) : '');
+    setContext(lastSameMeal.context ?? []);
+  };
+
   const similarEntry = useMemo(() => {
     if (existing || !mealId) return null;
     const when = new Date(eatenAt).getTime();
@@ -486,6 +508,15 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal,
               value={bolus}
               onChange={(event) => setBolus(event.target.value)}
             />
+            {lastSameMeal && (
+              <p className="field-hint last-values">
+                Last time: {lastSameMeal.bolusUnits} U · {lastSameMeal.portion}× ·{' '}
+                {BOLUS_LABEL[lastSameMeal.bolusKind]}{' '}
+                <button type="button" className="mini-link" onClick={useLastValues}>
+                  Use last values
+                </button>
+              </p>
+            )}
           </div>
           <div className="field">
             <label className="field-label" htmlFor="entry-kind">

@@ -57,6 +57,9 @@ describe('weekly review', () => {
     expect(review.action.kind).toBe('labels');
     expect(review.pending).toBe(1);
     expect(review.logs).toBe(2);
+    expect(review.eligible).toBe(2);
+    expect(review.complete).toBe(1);
+    expect(review.completionRate).toBe(0.5);
   });
 
   it('surfaces a repeated delayed-rise meal and its context clue', () => {
