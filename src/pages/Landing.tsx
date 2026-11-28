@@ -346,6 +346,11 @@ function openApp(path = '/app/') {
   navigate(path);
 }
 
+/** Opens the journal with a deterministic sample week already in place. */
+function openDemo() {
+  navigate('/app/?demo=1');
+}
+
 function ScrollProgress() {
   const [progress, setProgress] = useState(0);
 
@@ -856,6 +861,10 @@ export function Landing() {
               <button type="button" className="btn btn-primary btn-lg" onClick={() => openApp()}>
                 Open my journal
                 <Icon name="arrow" size={17} />
+              </button>
+              <button type="button" className="cta-demo" onClick={openDemo}>
+                or explore a sample week first
+                <Icon name="arrow" size={13} />
               </button>
               <span className="cta-note">No account · start in 30 seconds · works offline</span>
             </div>

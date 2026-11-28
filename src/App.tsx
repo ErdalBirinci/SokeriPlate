@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { ToastHost } from './components/ui';
 import { applyServiceWorkerUpdate, onServiceWorkerUpdate } from './lib/pwa';
 import { useLocation } from './lib/router';
-import { AppWorkspace } from './pages/AppWorkspace';
 import { Landing } from './pages/Landing';
-import { AppProvider } from './state/app';
+
+/** The journal is a separate chunk: landing visitors never download it. */
+const AppRoute = lazy(() => import('./pages/AppRoute'));
 
 function UpdateBanner() {
   const [ready, setReady] = useState(false);
@@ -55,9 +56,18 @@ export default function App() {
   return (
     <>
       {isApp ? (
-        <AppProvider>
-          <AppWorkspace />
-        </AppProvider>
+        <Suspense
+          fallback={
+            <div className="boot">
+              <div className="boot-inner">
+                <span className="boot-spinner" />
+                <p>Opening your local memory…</p>
+              </div>
+            </div>
+          }
+        >
+          <AppRoute />
+        </Suspense>
       ) : (
         <Landing />
       )}
