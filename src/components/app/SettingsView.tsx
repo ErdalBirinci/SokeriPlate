@@ -26,10 +26,8 @@ import type { BackupPayload, GlucoseUnit, ImportMode } from '../../lib/types';
 import { useApp } from '../../state/app';
 import type { SnapshotSummary } from '../../lib/db';
 import {
-  enableReminders,
   reminderPermission,
-  remindersEnabled,
-  setRemindersEnabled,
+  requestReminderPermission,
   type ReminderPermission,
 } from '../../lib/reminders';
 import { Icon, Logo, Modal, Segmented, toast, useConfirm } from '../ui';
@@ -71,7 +69,6 @@ export function SettingsView() {
     settings.unit === 'mmol' ? fromMgdl(settings.targetHigh, 'mmol').toFixed(1) : String(settings.targetHigh),
   );
   const [installable, setInstallable] = useState(false);
-  const [remindersOn, setRemindersOn] = useState(() => remindersEnabled());
   const [permission, setPermission] = useState<ReminderPermission>(() => reminderPermission());
   const [backupPassword, setBackupPassword] = useState('');
   const [exportingBackup, setExportingBackup] = useState(false);
@@ -88,6 +85,7 @@ export function SettingsView() {
   const [lockConfirm, setLockConfirm] = useState('');
   const [lockError, setLockError] = useState('');
   const [lockBusy, setLockBusy] = useState(false);
+  const remindersOn = settings.reminders === true;
 
   useEffect(() => {
     setName(settings.name);
@@ -331,17 +329,24 @@ export function SettingsView() {
   };
 
   const toggleReminders = async (next: boolean) => {
-    if (!next) {
-      setRemindersEnabled(false);
-      setRemindersOn(false);
-      return;
+    try {
+      if (!next) {
+        await updateSettings({ reminders: false });
+        return;
+      }
+      const result = await requestReminderPermission();
+      setPermission(result);
+      if (result === 'granted') {
+        await updateSettings({ reminders: true });
+        toast('Check-in reminders are on for this browser.');
+        return;
+      }
+      await updateSettings({ reminders: false });
+      if (result === 'denied') toast('Notifications are blocked. Calendar reminders still work.', 'error');
+      else if (result === 'unsupported') toast('This browser cannot show local notifications.', 'error');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'The reminder preference could not be saved.', 'error');
     }
-    const result = await enableReminders();
-    setPermission(result);
-    setRemindersOn(remindersEnabled());
-    if (result === 'granted') toast('Check-in reminders are on for this browser.');
-    else if (result === 'denied') toast('Notifications are blocked. Calendar reminders still work.', 'error');
-    else if (result === 'unsupported') toast('This browser cannot show local notifications.', 'error');
   };
 
   const handleRestorePoint = async (item: SnapshotSummary) => {
@@ -656,8 +661,9 @@ export function SettingsView() {
         <section className="settings-card">
           <h2>Check-in reminders</h2>
           <p>
-            The journal is only as good as the 2-hour and 4-hour labels in it. A reminder needs this tab to be open;
-            for a closed tab add the check-ins to your calendar from the journal.
+            The journal is only as good as the 2-hour and 4-hour labels in it. This choice is saved with your journal
+            settings, so it survives a reload. A reminder needs this tab to be open; for a closed tab add the
+            check-ins to your calendar from the journal.
           </p>
           <label className="settings-toggle">
             <input

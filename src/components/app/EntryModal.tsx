@@ -9,7 +9,7 @@ import {
   toDateTimeInput,
   toMgdl,
 } from '../../lib/format';
-import { downloadReminder } from '../../lib/calendar';
+import { reminderPermission, requestReminderPermission, type ReminderPermission } from '../../lib/reminders';
 import { mealInsight, riskLevel, RISK_HINT, RISK_LABEL, suggestTraffic } from '../../lib/insights';
 import {
   BOLUS_LABEL,
@@ -55,7 +55,7 @@ const KIND_OPTIONS: Array<{ value: BolusKind; label: string }> = [
 ];
 
 export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal, onOpenEntry }: EntryModalProps) {
-  const { meals, entries, saveEntry, deleteEntry, undoDelete, settings } = useApp();
+  const { meals, entries, saveEntry, deleteEntry, undoDelete, settings, updateSettings } = useApp();
   const { confirm, dialog } = useConfirm();
   const existing = entryId ? entries.find((entry) => entry.id === entryId) : undefined;
 
@@ -75,6 +75,9 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal,
   const [context, setContext] = useState<MealContext[]>([]);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [reminderBusy, setReminderBusy] = useState(false);
+  const [permission, setPermission] = useState<ReminderPermission>(() => reminderPermission());
+  const reminderOn = settings.reminders === true;
   const touched2h = useRef(false);
   const touched4h = useRef(false);
 
@@ -198,7 +201,7 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal,
     const portionValue = Math.min(5, Math.max(0.5, portion));
     setSaving(true);
     try {
-      const saved = await saveEntry(
+      await saveEntry(
         {
           mealId: meal.id,
           eatenAt: eatenDate.toISOString(),
@@ -218,13 +221,7 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal,
         },
         existing?.id,
       );
-      toast(existing ? 'Log updated.' : 'Meal log added.', 'ok', existing ? undefined : {
-        label: 'Add 2/4h reminder',
-        onClick: () => {
-          downloadReminder(saved);
-          toast('Calendar reminder downloaded.');
-        },
-      });
+      toast(existing ? 'Log updated.' : 'Meal log added.');
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The log could not be added.');
@@ -246,6 +243,35 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal,
       onClose();
     } catch (err) {
       toast(err instanceof Error ? err.message : 'The log could not be deleted.', 'error');
+    }
+  };
+
+  const toggleReminder = async (next: boolean) => {
+    if (reminderBusy) return;
+    setReminderBusy(true);
+    try {
+      if (!next) {
+        await updateSettings({ reminders: false });
+        return;
+      }
+      const result = await requestReminderPermission();
+      setPermission(result);
+      if (result === 'granted') {
+        await updateSettings({ reminders: true });
+        toast('Reminders are on. The choice is saved with your settings.');
+        return;
+      }
+      await updateSettings({ reminders: false });
+      toast(
+        result === 'unsupported'
+          ? 'This browser cannot show local notifications. Calendar reminders still work.'
+          : 'Notifications are blocked. Calendar reminders still work.',
+        'error',
+      );
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'The reminder preference could not be saved.', 'error');
+    } finally {
+      setReminderBusy(false);
     }
   };
 
@@ -649,6 +675,25 @@ export function EntryModal({ open, onClose, entryId, presetMealId, onCreateMeal,
             </div>
           </div>
         </div>
+
+        <label className="settings-toggle reminder-choice">
+          <input
+            type="checkbox"
+            checked={reminderOn}
+            disabled={reminderBusy}
+            onChange={(event) => void toggleReminder(event.target.checked)}
+          />
+          <span>
+            <b>Remind me at the 2- and 4-hour marks</b>
+            Saved with your settings for every log, so it stays after this sheet closes. A local notification fires
+            while the journal is open; “Waiting for follow-up” keeps a calendar button either way.
+          </span>
+        </label>
+        {reminderOn && permission === 'denied' && (
+          <p className="field-hint">
+            The browser is blocking notifications now. Allow them in the site settings, or use the calendar button.
+          </p>
+        )}
 
         <div className="field">
           <label className="field-label" htmlFor="entry-notes">

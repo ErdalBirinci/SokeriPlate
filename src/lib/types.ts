@@ -72,6 +72,8 @@ export interface Settings {
   targetLow: number;
   targetHigh: number;
   onboarded: boolean;
+  /** A saved opt-in for the 2/4-hour browser notifications, not a toast action. */
+  reminders?: boolean;
   /** Local storage format; old records are upgraded once on load. */
   schemaVersion?: number;
 }
@@ -97,6 +99,7 @@ export const DEFAULT_SETTINGS: Settings = {
   targetLow: 70,
   targetHigh: 180,
   onboarded: false,
+  reminders: false,
   schemaVersion: 1,
 };
 

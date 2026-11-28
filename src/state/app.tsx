@@ -45,6 +45,7 @@ import {
 } from '../lib/privacy';
 import type { BackupPayload, Entry, EntryInput, ImportMode, Meal, MealInput, Settings } from '../lib/types';
 import { DEFAULT_SETTINGS } from '../lib/types';
+import { takeLegacyReminderOptIn } from '../lib/reminders';
 
 interface SettingsRecord {
   key: string;
@@ -132,7 +133,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         getOne<SettingsRecord>('settings', 'app'),
         withStorage ? storageState() : Promise.resolve(null),
       ]);
-      const nextSettings: Settings = { ...DEFAULT_SETTINGS, ...(record?.value ?? {}) };
+      const stored = record?.value;
+      const nextSettings: Settings = { ...DEFAULT_SETTINGS, ...(stored ?? {}) };
+      // The reminder opt-in used to live in localStorage only; adopt it once so
+      // an upgrade does not silently switch notifications off.
+      if (stored && stored.reminders === undefined && takeLegacyReminderOptIn()) {
+        nextSettings.reminders = true;
+        await put('settings', { key: 'app', value: nextSettings });
+      }
       const migrated = migrateLegacyData(storedMeals, storedEntries, nextSettings);
       let finalInfo = info;
       if (migrated.changed) {
@@ -370,7 +378,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       );
       setSafetySnapshot(info);
       if (mode === 'replace') {
-        await replaceBackupData(payload.meals, payload.entries, payload.settings);
+        // A backup carries records, not this browser's notification permission,
+        // so the reminder opt-in stays whatever the user chose on this device.
+        await replaceBackupData(payload.meals, payload.entries, {
+          ...payload.settings,
+          reminders: settingsRef.current.reminders === true,
+        });
       } else {
         // Merge keeps this device's profile/targets; imported records win on the same id.
         await mergeBackupData(payload.meals, payload.entries);

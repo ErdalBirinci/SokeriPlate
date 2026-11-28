@@ -1,5 +1,5 @@
 /* SokeriPlate service worker — app shell offline cache. No meal data ever leaves the browser. */
-const CACHE = 'sokeriplate-shell-v13';
+const CACHE = 'sokeriplate-shell-v14';
 const BASE = new URL(self.registration.scope).pathname;
 const SHELL = [
   BASE,

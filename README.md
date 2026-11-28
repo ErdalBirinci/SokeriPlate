@@ -13,8 +13,8 @@ standard bolus has worn off. The useful signal is the *pair* of labels for the *
 the whole product is built around collecting them:
 
 - the journal derives **pending checks** from the logs themselves, so nothing has to be scheduled;
-- a **check-in reminder** (browser notification while the app is open, or a `.ics` file for a
-  closed tab) is offered for every log that is waiting;
+- a **check-in reminder** (a saved opt-in: browser notification while the app is open, or a `.ics`
+  file for a closed tab) covers every log that is waiting;
 - confidence is shown as `4/5 delayed · n=5`, never as a guessed score.
 
 ## Stack
@@ -39,7 +39,7 @@ Everything lives in IndexedDB (`sokeriplate`), one store per concern:
 | --- | --- |
 | `meals` | Meal library: macros per portion, category, notes, optional variants |
 | `entries` | Logs: meal snapshot, eaten time, bolus (standard / extended / dual), 2h and 4h labels + readings, context tags, `snoozedUntil` |
-| `settings` | Single `app` record: name, unit, target range, onboarding, schema version |
+| `settings` | Single `app` record: name, unit, target range, onboarding, reminder opt-in, schema version |
 | `snapshots` | Recovery points: one `latest` safety copy plus up to seven daily automatic copies |
 
 Labels are stored as `green | yellow | red`; readings are always stored in mg/dL and converted for

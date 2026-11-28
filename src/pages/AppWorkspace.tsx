@@ -14,7 +14,7 @@ import { TagCoachModal } from '../components/app/TagCoachModal';
 import { Icon, Logo, type IconName } from '../components/ui';
 import { formatBytes, formatLongDate } from '../lib/format';
 import { pendingLabels } from '../lib/insights';
-import { fireDueReminders, remindersEnabled } from '../lib/reminders';
+import { fireDueReminders } from '../lib/reminders';
 import { navigate, useLocation, useOnline, useSearchParams } from '../lib/router';
 import { useApp } from '../state/app';
 import { withBase } from '../lib/paths';
@@ -112,11 +112,12 @@ export function AppWorkspace() {
   }, [ready, params, loadDemo, settings.onboarded, updateSettings]);
 
   // The 2h/4h check-ins are the whole point of the journal, so they ping while
-  // the app is open instead of waiting for the user to remember.
+  // the app is open instead of waiting for the user to remember. The opt-in is
+  // a saved setting, so it survives a reload and re-arms this loop at once.
   useEffect(() => {
-    if (!ready || !settings.onboarded || locked || !remindersEnabled()) return;
+    if (!ready || !settings.onboarded || locked || !settings.reminders) return;
     const tick = () => {
-      void fireDueReminders(entries).catch(() => undefined);
+      void fireDueReminders(entries, Date.now(), true).catch(() => undefined);
     };
     tick();
     const timer = window.setInterval(tick, 60_000);
@@ -128,7 +129,7 @@ export function AppWorkspace() {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [ready, settings.onboarded, locked, entries]);
+  }, [ready, settings.onboarded, settings.reminders, locked, entries]);
 
   // One recovery point per day, so local-only data always has a way back.
   useEffect(() => {

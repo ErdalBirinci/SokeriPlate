@@ -12,7 +12,7 @@ import type { Entry } from './types';
 
 export type CheckHour = 2 | 4;
 
-const ENABLED_KEY = 'sokeriplate-reminders-enabled';
+const LEGACY_ENABLED_KEY = 'sokeriplate-reminders-enabled';
 const FIRED_KEY = 'sokeriplate-reminders-fired';
 const FIRED_TTL = 7 * 86_400_000;
 
@@ -103,19 +103,18 @@ export function dueChecks(entries: Entry[], now = Date.now()): DueCheck[] {
   return result.sort((a, b) => a.at - b.at);
 }
 
-export function remindersEnabled(): boolean {
+/**
+ * The opt-in used to live only in localStorage, so a cleared tab lost it.
+ * Move any earlier choice into saved settings exactly once.
+ */
+export function takeLegacyReminderOptIn(): boolean {
   try {
-    return window.localStorage.getItem(ENABLED_KEY) === 'true';
+    const value = window.localStorage.getItem(LEGACY_ENABLED_KEY);
+    if (value === null) return false;
+    window.localStorage.removeItem(LEGACY_ENABLED_KEY);
+    return value === 'true';
   } catch {
     return false;
-  }
-}
-
-export function setRemindersEnabled(enabled: boolean): void {
-  try {
-    window.localStorage.setItem(ENABLED_KEY, enabled ? 'true' : 'false');
-  } catch {
-    /* ignore */
   }
 }
 
@@ -127,21 +126,15 @@ export function reminderPermission(): ReminderPermission {
   return Notification.permission;
 }
 
-/** Asks for the one permission this app needs, and only when the user opts in. */
-export async function enableReminders(): Promise<ReminderPermission> {
+/**
+ * Asks for the one permission this app needs, and only when the user opts in.
+ * Storing the choice is the caller's job: it belongs to the saved settings.
+ */
+export async function requestReminderPermission(): Promise<ReminderPermission> {
   const current = reminderPermission();
-  if (current === 'unsupported' || current === 'denied') {
-    setRemindersEnabled(false);
-    return current;
-  }
-  if (current === 'granted') {
-    setRemindersEnabled(true);
-    return 'granted';
-  }
+  if (current !== 'default') return current;
   try {
-    const result = await Notification.requestPermission();
-    setRemindersEnabled(result === 'granted');
-    return result;
+    return await Notification.requestPermission();
   } catch {
     return 'denied';
   }
@@ -165,12 +158,20 @@ async function showNotification(title: string, body: string, tag: string): Promi
   }
 }
 
+function pluralHours(hours: number): string {
+  return `${hours} hour${hours === 1 ? '' : 's'}`;
+}
+
 /**
  * Fires one notification per unlabeled check, then remembers it so the same
  * check is not repeated while the tab stays open.
  */
-export async function fireDueReminders(entries: Entry[], now = Date.now()): Promise<DueCheck[]> {
-  if (!remindersEnabled() || reminderPermission() !== 'granted') return [];
+export async function fireDueReminders(
+  entries: Entry[],
+  now = Date.now(),
+  enabled = false,
+): Promise<DueCheck[]> {
+  if (!enabled || reminderPermission() !== 'granted') return [];
   const fired = readFired();
   for (const [key, at] of Object.entries(fired)) {
     if (now - at > FIRED_TTL) delete fired[key];
@@ -182,7 +183,7 @@ export async function fireDueReminders(entries: Entry[], now = Date.now()): Prom
     const ok = await showNotification(
       `${check.hour}-hour check-in · ${check.entry.mealName}`,
       check.minutesLate > 60
-        ? `${Math.round(check.minutesLate / 60)} hours past the ${check.hour}-hour mark. Add the label when you can.`
+        ? `${pluralHours(Math.round(check.minutesLate / 60))} past the ${check.hour}-hour mark. Add the label when you can.`
         : `The ${check.hour}-hour mark passed. Add the label when you can.`,
       key,
     );
