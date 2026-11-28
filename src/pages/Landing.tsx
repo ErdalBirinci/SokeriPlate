@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AppMock } from '../components/landing/AppMock';
+import { FoodArt, type FoodName } from '../components/landing/FoodArt';
 import { GlucoseCurve } from '../components/landing/GlucoseCurve';
 import { HeroArt } from '../components/landing/HeroArt';
 import { Icon, Logo, Ring, type IconName } from '../components/ui';
@@ -13,17 +14,17 @@ const NAV_LINKS = [
   { href: '#faq', label: 'FAQ' },
 ];
 
-const MARQUEE_MEALS = [
-  '🍕 Margherita Pizza',
-  '🍛 Chicken Biryani',
-  '🍝 Pasta Bolognese',
-  '🌮 Beef Tacos',
-  '🍣 Salmon Sushi',
-  '🥗 Greek Salad & Pita',
-  '🍜 Pad Thai',
-  '🥑 Avocado Toast & Egg',
-  '🍓 Berry Yogurt Bowl',
-  '🍔 Homemade burger',
+const MARQUEE_MEALS: Array<{ label: string; food: FoodName }> = [
+  { label: 'Margherita Pizza', food: 'pizza' },
+  { label: 'Chicken Biryani', food: 'biryani' },
+  { label: 'Pasta Bolognese', food: 'pasta' },
+  { label: 'Beef Tacos', food: 'tacos' },
+  { label: 'Salmon Sushi', food: 'sushi' },
+  { label: 'Greek Salad & Pita', food: 'salad' },
+  { label: 'Pad Thai', food: 'padthai' },
+  { label: 'Avocado Toast & Egg', food: 'avocado' },
+  { label: 'Berry Yogurt Bowl', food: 'yogurt' },
+  { label: 'Homemade burger', food: 'burger' },
 ];
 
 const STORY_NOTES = [
@@ -48,7 +49,7 @@ const STEPS = [
     text: 'Enter the meal’s carbs, protein and fat. Keep it in your library with a portion label.',
     art: (
       <div className="step-art step-art-meal">
-        <span className="step-emoji">🍕</span>
+        <FoodArt name="pizza" size={44} className="step-food" />
         <div className="step-macro">
           <span>58 g carbs</span>
           <span>17 g fat</span>
@@ -144,15 +145,15 @@ const FEATURES: Array<{
     art: (
       <div className="bento-art bento-art-bolus">
         <div className="mini-bolus-row">
-          <span>🍕 Pizza</span>
+          <span className="mini-bolus-name"><FoodArt name="pizza" size={18} /> Pizza</span>
           <b>5.8 U</b>
         </div>
         <div className="mini-bolus-row">
-          <span>🍛 Biryani</span>
+          <span className="mini-bolus-name"><FoodArt name="biryani" size={18} /> Biryani</span>
           <b>4.6 U</b>
         </div>
         <div className="mini-bolus-row muted">
-          <span>🍝 Pasta</span>
+          <span className="mini-bolus-name"><FoodArt name="pasta" size={18} /> Pasta</span>
           <b>6.2 U</b>
         </div>
       </div>
@@ -206,31 +207,64 @@ const FEATURES: Array<{
 
 const MEMORY_CARDS = [
   {
-    emoji: '🍕',
+    food: 'pizza' as FoodName,
     name: 'Margherita Pizza',
     tag: 'Delayed rise',
     tone: 'peach' as const,
     rate: 0.33,
+    confidence: 4,
+    sample: 5,
     rows: ['5 logs · 4 delayed', 'Usually green at 2 hours', 'Avg bolus 5.8 U'],
     note: 'Adding the 4-hour label strengthens this meal’s prediction.',
   },
   {
-    emoji: '🍛',
+    food: 'biryani' as FoodName,
     name: 'Chicken Biryani',
     tag: 'Predictable',
     tone: 'mint' as const,
     rate: 1,
+    confidence: 4,
+    sample: 4,
     rows: ['4 logs · 4 in range', 'No delayed rises', 'Avg bolus 4.6 U'],
     note: 'A repeatable meal with the same portion and bolus.',
   },
   {
-    emoji: '🍜',
+    food: 'padthai' as FoodName,
     name: 'Pad Thai',
     tag: 'Balanced',
     tone: 'mint' as const,
     rate: 0.75,
+    confidence: 3,
+    sample: 4,
     rows: ['4 logs · 3 in range', 'High fiber load', 'Avg bolus 4.8 U'],
     note: 'The result changes when the noodle portion changes.',
+  },
+];
+
+const HOUR_MARKS = [
+  {
+    hour: '0h',
+    title: 'Meal + bolus',
+    text: 'Carbs, fat, protein and dose are logged together, before the first bite.',
+    tone: 'mint',
+  },
+  {
+    hour: '2h',
+    title: 'First label',
+    text: 'A green two-hour result is reassuring, but it is not the end of the story.',
+    tone: 'mint',
+  },
+  {
+    hour: '3h',
+    title: 'The window opens',
+    text: 'The standard bolus fades while fat and protein are still arriving.',
+    tone: 'peach',
+  },
+  {
+    hour: '4h',
+    title: 'Second label',
+    text: 'The delayed rise becomes visible, and the meal earns a memory.',
+    tone: 'hot',
   },
 ];
 
@@ -312,11 +346,37 @@ function openApp(path = '/app/') {
   navigate(path);
 }
 
+function ScrollProgress() {
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    const update = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0);
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+
+  return (
+    <div className="landing-progress" aria-hidden="true">
+      <span style={{ transform: `scaleX(${progress})` }} />
+    </div>
+  );
+}
+
 export function Landing() {
   useRevealOnScroll();
 
   return (
     <div className="landing">
+      <ScrollProgress />
+      <div className="landing-grain" aria-hidden="true" />
       <div className="landing-aurora" aria-hidden="true">
         <span className="aurora aurora-a" />
         <span className="aurora aurora-b" />
@@ -423,8 +483,9 @@ export function Landing() {
           </div>
           <div className="marquee-track">
             {[...MARQUEE_MEALS, ...MARQUEE_MEALS].map((meal, index) => (
-              <span className="meal-chip" key={`${meal}-${index}`} aria-hidden={index >= MARQUEE_MEALS.length}>
-                {meal}
+              <span className="meal-chip" key={`${meal.label}-${index}`} aria-hidden={index >= MARQUEE_MEALS.length}>
+                <FoodArt name={meal.food} size={18} />
+                {meal.label}
               </span>
             ))}
           </div>
@@ -487,6 +548,44 @@ export function Landing() {
                   <b>+70 mg/dL</b>
                   <span>delayed rise</span>
                 </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="hour-section" aria-labelledby="hour-story-title">
+          <div className="container">
+            <div className="hour-head reveal">
+              <div>
+                <span className="section-eyebrow">The four-hour view</span>
+                <h2 className="section-title" id="hour-story-title">
+                  One meal. Two labels. A pattern.
+                </h2>
+              </div>
+              <p className="section-sub">
+                A two-hour result only tells you the first half. The second label is where high-fat meals reveal
+                themselves, and where a single meal becomes a pattern you can use next time.
+              </p>
+            </div>
+            <div className="hour-rail reveal">
+              <div className="hour-scale" aria-hidden="true">
+                <span>Meal</span>
+                <span>Early check</span>
+                <span>Delayed-rise window</span>
+                <span>Memory</span>
+              </div>
+              <div className="hour-track" aria-hidden="true">
+                <i />
+              </div>
+              <div className="hour-marks">
+                {HOUR_MARKS.map((mark) => (
+                  <article className={`hour-mark hour-mark-${mark.tone}`} key={mark.hour}>
+                    <span className="hour-dot" />
+                    <span className="hour-time">{mark.hour}</span>
+                    <h3>{mark.title}</h3>
+                    <p>{mark.text}</p>
+                  </article>
+                ))}
               </div>
             </div>
           </div>
@@ -583,14 +682,36 @@ export function Landing() {
               <span className="section-eyebrow">Personal memory</span>
               <h2 className="section-title">The answer to “What does this meal do to me?”</h2>
               <p className="section-sub">
-                Every meal card shows its success rate, delayed-rise tendency and average past bolus.
+                Every meal card shows its success rate, delayed-rise tendency and average past bolus, with the sample
+                size that earned it.
+              </p>
+            </div>
+            <div className="memory-growth reveal">
+              <div className="memory-growth-step">
+                <span>1st log</span>
+                <b>One result</b>
+                <small>Still a question mark.</small>
+              </div>
+              <span className="memory-growth-arrow" aria-hidden="true">
+                <Icon name="arrow" size={19} />
+              </span>
+              <div className="memory-growth-step">
+                <span>5th log</span>
+                <b>A personal pattern</b>
+                <small>4/5 delayed · n=5</small>
+              </div>
+              <p>
+                Confidence is not a score you guess. It is the number of times you have actually seen the same meal
+                behave the same way.
               </p>
             </div>
             <div className="memory-grid">
               {MEMORY_CARDS.map((card, index) => (
                 <article className="memory-card reveal" key={card.name} style={{ transitionDelay: `${index * 90}ms` }}>
                   <div className="memory-top">
-                    <span className="memory-emoji">{card.emoji}</span>
+                    <span className="memory-emoji">
+                      <FoodArt name={card.food} size={40} />
+                    </span>
                     <span className={`memory-tag memory-tag-${card.tone}`}>{card.tag}</span>
                   </div>
                   <h3>{card.name}</h3>
@@ -604,6 +725,19 @@ export function Landing() {
                         <li key={row}>{row}</li>
                       ))}
                     </ul>
+                  </div>
+                  <div className="memory-evidence">
+                    <span>Confidence</span>
+                    <span
+                      className="memory-dots"
+                      role="img"
+                      aria-label={`${card.confidence} of 5 confidence, sample size ${card.sample}`}
+                    >
+                      {Array.from({ length: 5 }).map((_, dot) => (
+                        <i key={dot} className={dot < card.confidence ? 'on' : ''} />
+                      ))}
+                    </span>
+                    <b>n={card.sample}</b>
                   </div>
                   <p className="memory-note">{card.note}</p>
                 </article>
