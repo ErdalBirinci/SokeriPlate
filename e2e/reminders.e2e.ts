@@ -111,7 +111,7 @@ test('a due check-in fires a real browser notification once reminders are on', a
 test('the reminder choice is saved from the log sheet and survives a reload', async ({ page }) => {
   await startWithSample(page);
 
-  await page.getByRole('button', { name: 'Log a meal', exact: true }).click();
+  await page.locator('.app-topbar').getByRole('button', { name: 'Log a meal', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: 'Log a meal' });
   const choice = sheet.getByRole('checkbox', { name: /Remind me at the 2- and 4-hour marks/ });
   await expect(choice).not.toBeChecked();
