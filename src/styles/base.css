@@ -5,8 +5,10 @@
   --surface-soft: #f1f3ee;
   --ink: #14211d;
   --ink-2: #2c3b36;
-  --muted: #66756f;
-  --muted-2: #8a968f;
+  /* Darkened from #66756f/#8a968f: the old pair measured 4.47:1 and 3.0:1 on
+     the page background, under the 4.5:1 body-text minimum the axe check enforces. */
+  --muted: #56645d;
+  --muted-2: #5f6d66;
   --line: #e8e5db;
   --line-strong: #d8d5c8;
   --mint: #0e7a63;
@@ -401,7 +403,8 @@ select.input {
 
 .traffic-green {
   background: var(--green-soft);
-  color: #1f7a52;
+  /* Darkened from #1f7a52: at this size and weight the pair measured 4.35:1. */
+  color: #1a6a47;
   border-color: #cbead9;
 }
 
@@ -412,7 +415,8 @@ select.input {
 
 .traffic-yellow {
   background: var(--amber-soft);
-  color: #96660a;
+  /* Darkened from #96660a: the amber pair now clears 4.5:1 at 11px. */
+  color: #7a5308;
   border-color: #f2e2b4;
 }
 
@@ -876,7 +880,7 @@ select.input {
 
 .risk-mid {
   background: var(--amber-soft);
-  color: #96660a;
+  color: #7a5308;
 }
 
 .risk-high {

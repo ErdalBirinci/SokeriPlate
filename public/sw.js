@@ -1,5 +1,7 @@
 /* SokeriPlate service worker — app shell offline cache. No meal data ever leaves the browser. */
-const CACHE = 'sokeriplate-shell-v14';
+// Stamped by the Vite build with a hash of dist/, so a new build is always a new
+// cache instead of a number someone has to remember to bump.
+const CACHE = 'sokeriplate-shell-__BUILD_HASH__';
 const BASE = new URL(self.registration.scope).pathname;
 const SHELL = [
   BASE,

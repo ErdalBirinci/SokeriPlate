@@ -579,7 +579,8 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--mint);
+  /* --mint measures 4.27:1 on --mint-soft at 9px; this keeps the same hue. */
+  color: #0a5f4d;
   background: var(--mint-soft);
   border-radius: 999px;
   padding: 2px 6px;
@@ -1118,7 +1119,9 @@
   font-size: 24px;
   font-weight: 600;
   letter-spacing: -0.02em;
-  color: var(--line-strong);
+  /* 3.5:1 on white: a hairlines token would sit at 1.5:1, under the 3:1
+     minimum for text this size. */
+  color: #8f8978;
 }
 
 .step-icon {
