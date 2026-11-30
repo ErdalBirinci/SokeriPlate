@@ -232,7 +232,7 @@ npm run preview      # serve dist at /SokeriPlate/ on :4173
 npm run screenshots  # regenerate the README images (Vite on :5198)
 ```
 
-Requirements: Node 20+ and a Chromium install for Playwright (`npx playwright install chromium`).
+Requirements: Node 20.19+ or 22.12+ (Vite 8's floor) and a Chromium install for Playwright (`npx playwright install chromium`).
 
 ## Testing
 
