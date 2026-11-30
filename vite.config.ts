@@ -51,6 +51,23 @@ function serviceWorkerCacheVersion(): Plugin {
 
       await writeFile(swPath, source.split(SW_PLACEHOLDER).join(version));
       console.log(`service worker cache name: sokeriplate-shell-${version}`);
+
+      // Written after the hash, so it does not feed the cache name: the hub
+      // fetches this to show which build a visitor is looking at.
+      const { version: appVersion } = JSON.parse(await readFile('package.json', 'utf8'));
+      await writeFile(
+        join(outDir, 'status.json'),
+        `${JSON.stringify(
+          {
+            name: 'SokeriPlate',
+            title: 'SokeriPlate',
+            url: 'https://erdalbirinci.github.io/SokeriPlate/',
+            version: appVersion,
+          },
+          null,
+          2,
+        )}\n`,
+      );
     },
   };
 }

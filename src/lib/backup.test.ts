@@ -143,7 +143,9 @@ describe('backup safety', () => {
     const nextEntry = { ...currentEntry, id: 'entry-other' };
     const diff = diffBackup(
       {
-        app: 'SokeriPlate',
+        format: 'sokeri-backup',
+        formatVersion: 1,
+        app: 'plate',
         version: 1,
         exportedAt: CREATED,
         settings: makeSettings('mgdl'),

@@ -33,7 +33,9 @@ function integrityOf(settings: unknown, meals: unknown, entries: unknown): strin
 
 export function buildBackupText(meals: Meal[], entries: Entry[], settings: Settings): string {
   const payload: BackupPayload = {
-    app: 'SokeriPlate',
+    format: 'sokeri-backup',
+    formatVersion: 1,
+    app: 'plate',
     version: 1,
     exportedAt: new Date().toISOString(),
     settings,
@@ -305,7 +307,13 @@ export function parseBackup(text: string): BackupPayload {
   }
   if (!raw || typeof raw !== 'object') throw new Error('The backup file could not be read.');
   const data = raw as Record<string, unknown>;
-  if (data.app !== 'SokeriPlate') throw new Error('This is not a SokeriPlate backup.');
+  // Files written before the shared envelope carry only `app`.
+  const ours = data.format === 'sokeri-backup' && data.app === 'plate';
+  const legacy = data.app === 'SokeriPlate';
+  if (data.format === 'sokeri-backup' && data.app && !ours) {
+    throw new Error('That backup was made by another Sokeri tool.');
+  }
+  if (!ours && !legacy) throw new Error('This is not a SokeriPlate backup.');
   if (asNumber(data.version, 0) > 1) throw new Error('This backup comes from a newer version.');
   if (!Array.isArray(data.meals) || !Array.isArray(data.entries)) {
     throw new Error('The backup file appears to be incomplete.');
@@ -328,7 +336,9 @@ export function parseBackup(text: string): BackupPayload {
   const migrated = migrateLegacyData(meals, entries, settings);
 
   return {
-    app: 'SokeriPlate',
+    format: 'sokeri-backup',
+    formatVersion: 1,
+    app: 'plate',
     version: 1,
     exportedAt: asIso(data.exportedAt, new Date().toISOString()),
     settings: migrated.settings,
