@@ -320,8 +320,8 @@ const FOOTER_LINKS: Array<{ title: string; links: Array<{ label: string; href: s
   {
     title: 'Sokeri Labs',
     links: [
-      { label: 'The six tools', href: 'https://erdalbirinci.github.io/Sokeri/', external: true },
-      { label: 'Disclaimer', href: 'https://erdalbirinci.github.io/Sokeri/disclaimer.html', external: true },
+      { label: 'The six tools', href: 'https://erdalbirinci.github.io/SokeriLabs/', external: true },
+      { label: 'Disclaimer', href: 'https://erdalbirinci.github.io/SokeriLabs/disclaimer.html', external: true },
     ],
   },
 ];

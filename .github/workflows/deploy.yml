@@ -33,7 +33,7 @@ jobs:
       # Every link on the published pages, internal paths against dist/ and
       # external URLs against the network. Shared with the other Sokeri repos.
       - name: Published links
-        uses: ErdalBirinci/Sokeri/.github/actions/doc-links@main
+        uses: ErdalBirinci/SokeriLabs/.github/actions/doc-links@main
         with:
           dir: dist
           base: /SokeriPlate/
