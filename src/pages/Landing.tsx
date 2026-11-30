@@ -317,6 +317,13 @@ const FOOTER_LINKS: Array<{ title: string; links: Array<{ label: string; href: s
       { label: 'Analytics', href: '/app/?tab=analytics' },
     ],
   },
+  {
+    title: 'Sokeri Six',
+    links: [
+      { label: 'The six tools', href: 'https://erdalbirinci.github.io/Sokeri/', external: true },
+      { label: 'Disclaimer', href: 'https://erdalbirinci.github.io/Sokeri/disclaimer.html', external: true },
+    ],
+  },
 ];
 
 function useRevealOnScroll() {

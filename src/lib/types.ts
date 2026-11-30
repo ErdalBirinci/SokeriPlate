@@ -83,7 +83,10 @@ export type MealInput = Omit<Meal, 'id' | 'createdAt' | 'updatedAt'>;
 export type EntryInput = Omit<Entry, 'id' | 'mealName' | 'carbsG' | 'createdAt'>;
 
 export interface BackupPayload {
-  app: 'SokeriPlate';
+  /** One envelope for every Sokeri tool; `app` names the tool inside it. */
+  format: 'sokeri-backup';
+  formatVersion: 1;
+  app: 'plate';
   version: 1;
   exportedAt: string;
   settings: Settings;
