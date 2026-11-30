@@ -163,8 +163,9 @@ dialog; if popups are blocked, it downloads the same report as an HTML file.
 
 ### Offline PWA
 
-The service worker (`sokeriplate-shell-v14`) caches the app shell, the hashed JS/CSS it finds in
-`index.html` and the fonts referenced by the CSS. Navigations are network-first with a cached shell
+The service worker (`sokeriplate-shell-<build hash>`) caches the app shell, the hashed JS/CSS it
+finds in `index.html` and the fonts referenced by the CSS. The cache name is stamped by the Vite
+build from a hash of `dist/`, so a new build always lands in a new cache. Navigations are network-first with a cached shell
 fallback; assets are cache-first with a background refresh.
 
 ## Architecture
@@ -178,7 +179,7 @@ flowchart LR
   S --> DB[(meals · entries · settings · snapshots)]
   W --> R[reminders.ts]
   R --> N[Notification API / .ics]
-  V --> SW[Service worker shell v14]
+  V --> SW[Service worker shell · build hash]
 ```
 
 | Layer | Choice |
@@ -272,3 +273,7 @@ Pushing to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy
 
 <sub>Built with React, TypeScript and a lot of 4-hour labels. Screenshots show the built-in sample
 week, not a real person's data.</sub>
+
+## License
+
+MIT — see [LICENSE](LICENSE).

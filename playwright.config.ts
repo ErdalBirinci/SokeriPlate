@@ -23,7 +23,9 @@ export default defineConfig({
   projects: [
     {
       name: 'app',
-      use: { ...devices['Desktop Chrome'] },
+      // Reduced motion keeps the reveal animations out of the accessibility
+      // scan: a colour mid-fade is not a colour anyone reads.
+      use: { ...devices['Desktop Chrome'], reducedMotion: 'reduce' },
       testIgnore: /landing\.e2e\.ts/,
     },
     // The landing page broke twice at widths nobody tested; pin the three

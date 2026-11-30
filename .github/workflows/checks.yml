@@ -25,3 +25,11 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      # The same link check the deploy runs, so a dead link is a red pull request
+      # rather than a red main.
+      - run: npm run build
+      - name: Published links
+        uses: ErdalBirinci/Sokeri/.github/actions/doc-links@main
+        with:
+          dir: dist
+          base: /SokeriPlate/
