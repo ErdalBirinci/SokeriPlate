@@ -13,10 +13,9 @@ const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 async function expectNoViolations(page: import('@playwright/test').Page, path: string) {
   await page.goto(path);
-  // Reveal animations fade text in; scan the settled page so the contrast
-  // measured is the one a reader sees, not a frame mid-transition.
+  // The "app" project asks for reduced motion and the fonts have loaded here,
+  // so the colours measured are the ones a reader ends up seeing.
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(300);
   const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   const summary = results.violations.map(
     (violation) =>
