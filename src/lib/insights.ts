@@ -346,9 +346,9 @@ export function buildInsights(meals: Meal[], entries: Entry[]): MealInsight[] {
     .sort((a, b) => b.riskScore - a.riskScore || b.logs - a.logs || a.name.localeCompare(b.name, 'en'));
 }
 
-export function filterByDays(entries: Entry[], days: number | null): Entry[] {
+export function filterByDays(entries: Entry[], days: number | null, now = Date.now()): Entry[] {
   if (!days) return entries;
-  const cutoff = Date.now() - days * 86_400_000;
+  const cutoff = now - days * 86_400_000;
   return entries.filter((entry) => new Date(entry.eatenAt).getTime() >= cutoff);
 }
 

@@ -34,7 +34,10 @@ export interface WeeklyReview {
 /** A small, action-oriented review of the last seven days. */
 export function buildWeeklyReview(meals: Meal[], entries: Entry[], now = Date.now()): WeeklyReview {
   const cutoff = now - 7 * 86_400_000;
-  const weeklyEntries = filterByDays(entries, 7);
+  // The review takes `now` as an argument, so its window has to follow it rather
+  // than the wall clock: otherwise a unit test written against a fixed date only
+  // passes while the calendar happens to agree.
+  const weeklyEntries = filterByDays(entries, 7, now);
   const stats = overallStats(weeklyEntries, null);
   const eligibleEntries = weeklyEntries.filter(
     (entry) => now - new Date(entry.eatenAt).getTime() >= 4 * 3_600_000,

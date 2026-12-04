@@ -32,6 +32,10 @@ import {
 } from '../../lib/reminders';
 import { Icon, Logo, Modal, Segmented, toast, useConfirm } from '../ui';
 
+// Major and minor of the release this build came from, inlined from package.json
+// so the about block cannot lag behind the version the hub shows on the card.
+const APP_VERSION = __APP_VERSION__.split('.').slice(0, 2).join('.');
+
 export function SettingsView() {
   const {
     settings,
@@ -851,7 +855,7 @@ export function SettingsView() {
             <Logo compact />
             <div>
               <b>SokeriPlate</b>
-              <span>Version 1.0 · local-first PWA</span>
+              <span>Version {APP_VERSION} · local-first PWA</span>
             </div>
           </div>
         </section>
