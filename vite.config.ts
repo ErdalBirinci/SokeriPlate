@@ -1,10 +1,17 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const SW_PLACEHOLDER = '__BUILD_HASH__';
+
+// One read of the release number for both consumers: status.json (the hub's
+// chip) and the about block in the app. A bump in package.json reaches both.
+const { version: appVersion } = JSON.parse(readFileSync('package.json', 'utf8')) as {
+  version: string;
+};
 
 async function listFiles(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true });
@@ -54,7 +61,6 @@ function serviceWorkerCacheVersion(): Plugin {
 
       // Written after the hash, so it does not feed the cache name: the hub
       // fetches this to show which build a visitor is looking at.
-      const { version: appVersion } = JSON.parse(await readFile('package.json', 'utf8'));
       await writeFile(
         join(outDir, 'status.json'),
         `${JSON.stringify(
@@ -76,6 +82,7 @@ export default defineConfig(({ command, isPreview }) => ({
   // Project Pages: https://<user>.github.io/SokeriPlate/. The preview server
   // must use the built base path too, otherwise its hashed assets 404.
   base: command === 'build' || isPreview ? '/SokeriPlate/' : '/',
+  define: { __APP_VERSION__: JSON.stringify(appVersion) },
   plugins: [react(), serviceWorkerCacheVersion()],
   server: {
     host: '127.0.0.1',
