@@ -108,6 +108,7 @@ both clamped to 0–1.15). It is a prior for meals you have never logged, and it
 ### Journal and labels
 
 - Meal library with macros per portion, categories, notes and saved portion presets.
+- Import a SokeriMenu estimate: the carbohydrate range and its confidence stay in the meal notes, and the stored single value is labelled as the midpoint of that range.
 - Log sheet: meal, time, portion, bolus (standard / extended / dual wave), pre-bolus minutes,
   context tags, free-text notes.
 - Traffic-light labels (`green` / `yellow` / `red`) plus optional glucose readings; readings are
