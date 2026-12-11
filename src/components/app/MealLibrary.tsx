@@ -8,6 +8,7 @@ import {
 } from '../../lib/types';
 import { useApp } from '../../state/app';
 import { EmptyState, Icon, RiskPill, Ring } from '../ui';
+import { SokeriHandoffModal } from './SokeriHandoffModal';
 
 interface MealLibraryProps {
   onOpenMeal: (id: string) => void;
@@ -22,6 +23,7 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'all' | MealCategory>('all');
   const [sort, setSort] = useState<SortKey>('risk');
+  const [handoffOpen, setHandoffOpen] = useState(false);
 
   const insights = useMemo(() => buildInsights(meals, entries), [meals, entries]);
   const mealById = useMemo(() => new Map(meals.map((meal) => [meal.id, meal])), [meals]);
@@ -53,10 +55,16 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
             {countLabel(meals.length, 'meal')} · {countLabel(entries.length, 'log')}. The same meal gets more familiar every time.
           </p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={onAddMeal}>
-          <Icon name="plus" size={16} />
-          New meal
-        </button>
+        <div className="page-actions">
+          <button type="button" className="btn btn-secondary" onClick={() => setHandoffOpen(true)}>
+            <Icon name="upload" size={15} />
+            Import a SokeriMenu file
+          </button>
+          <button type="button" className="btn btn-primary" onClick={onAddMeal}>
+            <Icon name="plus" size={16} />
+            New meal
+          </button>
+        </div>
       </div>
 
       <div className="library-toolbar">
@@ -214,6 +222,8 @@ export function MealLibrary({ onOpenMeal, onAddMeal, onLog }: MealLibraryProps) 
           </button>
         </div>
       )}
+
+      <SokeriHandoffModal open={handoffOpen} onClose={() => setHandoffOpen(false)} />
 
       {entries.length === 0 && meals.length > 0 && (
         <p className="library-hint">
