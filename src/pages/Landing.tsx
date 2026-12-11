@@ -322,6 +322,7 @@ const FOOTER_LINKS: Array<{ title: string; links: Array<{ label: string; href: s
     links: [
       { label: 'Sokeri Labs', href: 'https://erdalbirinci.github.io/SokeriLabs/', external: true },
       { label: 'Disclaimer', href: 'https://erdalbirinci.github.io/SokeriLabs/disclaimer.html', external: true },
+      { label: 'Privacy', href: 'https://erdalbirinci.github.io/SokeriLabs/privacy.html', external: true },
     ],
   },
 ];
