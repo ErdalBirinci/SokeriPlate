@@ -15,6 +15,9 @@ import { registerServiceWorker } from './lib/pwa';
 const container = document.getElementById('root');
 if (!container) throw new Error('Root element not found.');
 
+// Drop the static first-paint hero before React takes over.
+container.replaceChildren();
+
 createRoot(container).render(
   <React.StrictMode>
     <ErrorBoundary>
