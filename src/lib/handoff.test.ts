@@ -46,6 +46,23 @@ describe('parseHandoff', () => {
     expect(file.to).toBe('plate');
   });
 
+  it('leaves out a dish that the menu could not size', () => {
+    const file = parseHandoff(
+      JSON.stringify({
+        ...validFile(),
+        meal: {
+          ...validFile().meal,
+          dishes: [
+            { name: 'Pasta', carbsLow: 45, carbsHigh: 60 },
+            { name: 'Side salad', carbsLow: null, carbsHigh: null },
+          ],
+        },
+      }),
+    );
+
+    expect(file.meal.dishes).toEqual([{ name: 'Pasta', carbsLow: 45, carbsHigh: 60 }]);
+  });
+
   it('keeps an empty restaurant and dish list valid', () => {
     const file = parseHandoff(
       text({

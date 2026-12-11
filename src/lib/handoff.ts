@@ -115,6 +115,9 @@ export function parseHandoff(text: string): HandoffFile {
       if (!dish) continue;
       const dishName = readText(dish.name, 80);
       if (!dishName) continue;
+      // SokeriMenu lists a dish it could not size with nulls. The meal range is
+      // still valid, so keep the dish out of the note rather than reject the file.
+      if (typeof dish.carbsLow !== 'number' || typeof dish.carbsHigh !== 'number') continue;
       const dishRange = readRange(dish.carbsLow, dish.carbsHigh, `dish “${dishName}”`);
       dishes.push({ name: dishName, carbsLow: dishRange.low, carbsHigh: dishRange.high });
     }
