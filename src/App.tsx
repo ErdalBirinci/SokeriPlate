@@ -48,9 +48,10 @@ export default function App() {
   const isApp = path === '/app' || path.startsWith('/app/');
 
   useEffect(() => {
-    document.title = isApp
-      ? 'SokeriPlate — Meal memory'
-      : 'SokeriPlate — Remember the 4th hour too';
+    document.title = 'SokeriPlate — Remember the 4th hour of your meal';
+    // The static family pill is helpful on the landing page and covers the
+    // bottom navigation inside the app, so the surface decides whether it shows.
+    document.body.dataset.surface = isApp ? 'app' : 'landing';
   }, [isApp]);
 
   return (

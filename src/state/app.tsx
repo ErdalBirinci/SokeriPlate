@@ -74,6 +74,7 @@ interface AppContextValue {
   disableAppLock: () => void;
   updateSettings: (patch: Partial<Settings>) => Promise<void>;
   loadDemo: () => Promise<void>;
+  clearDemo: () => Promise<void>;
   clearData: () => Promise<void>;
   importBackup: (payload: BackupPayload, mode?: ImportMode) => Promise<void>;
   safetySnapshot: SafetySnapshotInfo | null;
@@ -307,6 +308,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await refresh();
   }, [refresh]);
 
+  const clearDemo = useCallback(async () => {
+    // Remove the sample week and nothing the visitor made themselves.
+    await Promise.all([
+      ...mealsRef.current.filter((meal) => meal.id.startsWith('demo-meal-')).map((meal) => remove('meals', meal.id)),
+      ...entriesRef.current
+        .filter((entry) => entry.id.startsWith('demo-entry-'))
+        .map((entry) => remove('entries', entry.id)),
+    ]);
+    await refresh();
+  }, [refresh]);
+
   const clearData = useCallback(async () => {
     if (mealsRef.current.length || entriesRef.current.length) {
       const info = await saveSafetySnapshot('Before deleting all records', settingsRef.current);
@@ -457,6 +469,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       disableAppLock,
       updateSettings,
       loadDemo,
+      clearDemo,
       clearData,
       importBackup,
       safetySnapshot,
@@ -495,6 +508,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       disableAppLock,
       updateSettings,
       loadDemo,
+      clearDemo,
       clearData,
       importBackup,
       safetySnapshot,
