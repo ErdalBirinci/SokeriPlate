@@ -66,7 +66,7 @@ export function Onboarding() {
           <h1>
             Remember the
             <br />
-            <em>4th hour</em> of the same meal.
+            <em>4th hour</em> of your meal.
           </h1>
           <p>
             From day one, SokeriPlate keeps your meals, boluses and 2/4-hour results on this device.

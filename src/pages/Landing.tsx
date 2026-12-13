@@ -444,10 +444,14 @@ export function Landing() {
                 Open my journal
                 <Icon name="arrow" size={17} />
               </button>
-              <a className="btn btn-secondary btn-lg" href="#pizza-effect">
-                How does the delayed-rise tendency work?
-              </a>
+              <button type="button" className="btn btn-secondary btn-lg" onClick={openDemo}>
+                <Icon name="spark" size={17} />
+                See a sample week
+              </button>
             </div>
+            <p className="hero-how">
+              <a href="#pizza-effect">How does the delayed-rise tendency work?</a>
+            </p>
 
             <ul className="hero-points">
               <li>
@@ -488,6 +492,17 @@ export function Landing() {
 
           <HeroArt />
         </section>
+
+        <nav className="section-index" aria-label="On this page">
+          <div className="container section-index-inner">
+            <span className="section-index-label">On this page</span>
+            {NAV_LINKS.map((link) => (
+              <a key={link.href} href={link.href}>
+                {link.label}
+              </a>
+            ))}
+          </div>
+        </nav>
 
         <div className="marquee" aria-label="Meals in SokeriPlate memory">
           <div className="marquee-label">

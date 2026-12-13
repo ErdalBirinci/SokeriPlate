@@ -41,7 +41,7 @@ interface DashboardProps {
 }
 
 export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoach }: DashboardProps) {
-  const { meals, entries, settings, loadDemo } = useApp();
+  const { meals, entries, settings, loadDemo, clearDemo } = useApp();
   const now = new Date();
 
   const insights = useMemo(() => buildInsights(meals, entries), [meals, entries]);
@@ -99,6 +99,19 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
       toast('Sample memory loaded.');
     } catch {
       toast('Sample data could not be loaded.', 'error');
+    }
+  };
+
+  const hasDemo =
+    meals.some((meal) => meal.id.startsWith('demo-meal-')) ||
+    entries.some((entry) => entry.id.startsWith('demo-entry-'));
+
+  const handleClearDemo = async () => {
+    try {
+      await clearDemo();
+      toast('Sample records cleared. Your own logs are untouched.');
+    } catch {
+      toast('Sample records could not be cleared.', 'error');
     }
   };
 
@@ -163,6 +176,21 @@ export function Dashboard({ onLog, onOpenEntry, onOpenMeal, onAddMeal, onOpenCoa
           <p className="page-sub">{summary}</p>
         </div>
       </div>
+
+      {hasDemo ? (
+        <div className="alert-card alert-mint demo-banner">
+          <span className="alert-icon">
+            <Icon name="spark" size={16} />
+          </span>
+          <div className="alert-copy">
+            <b>Sample week is loaded</b>
+            <p>These meals and labels are examples. Clear them whenever you are ready to start your own memory.</p>
+          </div>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => void handleClearDemo()}>
+            Clear sample
+          </button>
+        </div>
+      ) : null}
 
       {riskEntry ? (
         <div className="alert-card alert-warm">
